@@ -1,5 +1,6 @@
 package com.example.mysched.ui.home
 
+import android.content.res.Configuration
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -8,15 +9,19 @@ import android.view.ViewGroup
 import androidx.core.os.bundleOf
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.fragment.findNavController
 import com.example.mysched.R
 import com.example.mysched.databinding.SheetMomentDetailBinding
 import com.example.mysched.ui.common.renderTags
+import com.example.mysched.ui.common.showCardMenu
+import com.example.mysched.ui.horarios.moments.EditMomentFragment
 import com.example.mysched.util.dayLabelRes
 import com.example.mysched.util.rangeLabel
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.color.MaterialColors
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
 /**
@@ -24,8 +29,10 @@ import kotlinx.coroutines.launch
  *
  * Muestra: nombre de la actividad, descripción como subtítulo,
  * etiquetas heredadas (transitivas) y la lista de **todos** los
- * momentos de esa actividad, resaltando el pulsado. La altura del
- * sheet es ~45% de la pantalla (peek).
+ * momentos de esa actividad, resaltando el pulsado. En vertical se
+ * corta a ~45% de la pantalla; en horizontal ese porcentaje son
+ * ~162 dp y no cabía ni la lista de momentos, así que allí el sheet
+ * crece con su contenido hasta casi llenar la pantalla.
  */
 class MomentDetailSheet : BottomSheetDialogFragment() {
 
@@ -35,6 +42,9 @@ class MomentDetailSheet : BottomSheetDialogFragment() {
     private val viewModel: HomeViewModel by activityViewModels {
         HomeViewModel.factory(requireActivity().application)
     }
+
+    /** Actividad del momento mostrado: la pide el menú al navegar al editor. */
+    private var activityId: Long = 0L
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -49,6 +59,40 @@ class MomentDetailSheet : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
         val momentId = requireArguments().getLong(ARG_MOMENT_ID)
         viewLifecycleOwner.lifecycleScope.launch { populate(momentId) }
+        binding.menuButton.setOnClickListener { anchor -> showMomentMenu(anchor, momentId) }
+    }
+
+    /** El mismo desplegable de las cards de Home: editar o borrar el momento. */
+    private fun showMomentMenu(anchor: View, momentId: Long) {
+        anchor.showCardMenu(R.menu.menu_moment_longpress) { id ->
+            when (id) {
+                R.id.menu_item_edit -> {
+                    val nav = findNavController()
+                    dismissAllowingStateLoss()
+                    nav.navigate(
+                        R.id.action_home_to_editMoment,
+                        bundleOf(
+                            EditMomentFragment.ARG_ID to momentId,
+                            EditMomentFragment.ARG_ACTIVITY_ID to activityId,
+                        ),
+                    )
+                    true
+                }
+                R.id.menu_item_delete -> {
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(R.string.delete_moment_title)
+                        .setMessage(R.string.delete_moment_message)
+                        .setNegativeButton(R.string.action_cancel, null)
+                        .setPositiveButton(R.string.action_delete) { _, _ ->
+                            viewModel.deleteMoment(momentId)
+                            dismissAllowingStateLoss()
+                        }
+                        .show()
+                    true
+                }
+                else -> false
+            }
+        }
     }
 
     private suspend fun populate(momentId: Long) {
@@ -58,6 +102,7 @@ class MomentDetailSheet : BottomSheetDialogFragment() {
             return
         }
         val a = viewModel.findActivity(m.activityId) ?: return
+        activityId = a.id
         val s = viewModel.findSchedule(a.scheduleId)
         val siblings = viewModel.momentsSnapshot(a.id)
         val inherited = (a.tags + (s?.tags ?: emptyList())).distinct()
@@ -103,11 +148,24 @@ class MomentDetailSheet : BottomSheetDialogFragment() {
         val sheet: View = dialog.findViewById(
             com.google.android.material.R.id.design_bottom_sheet,
         ) ?: return
-        val target = (resources.displayMetrics.heightPixels * PEEK_FRACTION).toInt()
-        sheet.layoutParams = sheet.layoutParams.apply { height = target }
-        BottomSheetBehavior.from(sheet).apply {
+        val behavior = BottomSheetBehavior.from(sheet)
+        if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+            // Horizontal: ~360 dp de alto en total. Fijar el 45% dejaba la
+            // cabecera y los chips, y la lista de momentos desaparecía detrás.
+            // El sheet se queda con lo que pide su contenido, tope al 90%.
+            val cap = (resources.displayMetrics.heightPixels * LANDSCAPE_MAX_FRACTION).toInt()
+            sheet.layoutParams = sheet.layoutParams.apply {
+                height = ViewGroup.LayoutParams.WRAP_CONTENT
+            }
+            behavior.maxHeight = cap
+            behavior.peekHeight = cap
+        } else {
+            val target = (resources.displayMetrics.heightPixels * PEEK_FRACTION).toInt()
+            sheet.layoutParams = sheet.layoutParams.apply { height = target }
+            behavior.peekHeight = target
+        }
+        behavior.apply {
             isFitToContents = true
-            peekHeight = target
             skipCollapsed = true
             state = BottomSheetBehavior.STATE_EXPANDED
         }
@@ -121,6 +179,7 @@ class MomentDetailSheet : BottomSheetDialogFragment() {
     companion object {
         private const val ARG_MOMENT_ID = "momentId"
         private const val PEEK_FRACTION = 0.45f
+        private const val LANDSCAPE_MAX_FRACTION = 0.9f
 
         fun newInstance(momentId: Long) = MomentDetailSheet().apply {
             arguments = bundleOf(ARG_MOMENT_ID to momentId)
