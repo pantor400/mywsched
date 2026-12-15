@@ -5,7 +5,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
-import androidx.appcompat.widget.PopupMenu
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -17,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.mysched.R
 import com.example.mysched.data.entity.ScheduledActivity
 import com.example.mysched.databinding.FragmentActivityListBinding
+import com.example.mysched.ui.common.showCardMenu
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
@@ -104,10 +104,8 @@ class ActivityListFragment : Fragment() {
     }
 
     private fun showAddMenu(anchor: View) {
-        val popup = PopupMenu(requireContext(), anchor)
-        popup.menuInflater.inflate(R.menu.menu_add, popup.menu)
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
+        anchor.showCardMenu(R.menu.menu_add) { id ->
+            when (id) {
                 R.id.menu_add_schedule -> {
                     // Volver a Horarios y abrir editor: es más simple llevarlo al destino.
                     findNavController().popBackStack(R.id.scheduleListFragment, false)
@@ -118,21 +116,17 @@ class ActivityListFragment : Fragment() {
                 else -> false
             }
         }
-        popup.show()
     }
 
     private fun showLongMenu(activity: ScheduledActivity, anchor: View) {
-        val popup = PopupMenu(requireContext(), anchor)
-        popup.menuInflater.inflate(R.menu.menu_item_longpress, popup.menu)
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
+        anchor.showCardMenu(R.menu.menu_item_longpress) { id ->
+            when (id) {
                 R.id.menu_item_edit -> { openEdit(activity.id, activity.scheduleId); true }
                 R.id.menu_item_rename -> { showRenameDialog(activity); true }
                 R.id.menu_item_delete -> { showDeleteDialog(activity); true }
                 else -> false
             }
         }
-        popup.show()
     }
 
     private fun showRenameDialog(activity: ScheduledActivity) {

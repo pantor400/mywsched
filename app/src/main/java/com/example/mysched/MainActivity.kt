@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -85,6 +86,7 @@ class MainActivity : AppCompatActivity() {
                     getString(R.string.import_added_ok, it.schedules, it.activities, it.moments)
                 },
                 onFailure = {
+                    Log.w(TAG_IMPORT, "fallo al importar un JSON recibido", it)
                     getString(R.string.settings_import_fail, it.message ?: it.javaClass.simpleName)
                 },
             )
@@ -146,6 +148,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val TAG_IMPORT = "mySchedImport"
         private val TAB_FOR_DESTINATION = mapOf(
             R.id.homeFragment to R.id.homeFragment,
             R.id.scheduleListFragment to R.id.scheduleListFragment,

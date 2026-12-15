@@ -6,7 +6,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.widget.PopupMenu
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -23,6 +22,7 @@ import com.example.mysched.databinding.FragmentScheduleListBinding
 import com.example.mysched.util.BackupManager
 import com.example.mysched.util.JsonDocuments
 import com.example.mysched.util.ScheduleShare
+import com.example.mysched.ui.common.showCardMenu
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
@@ -109,10 +109,8 @@ class ScheduleListFragment : Fragment() {
     }
 
     private fun showAddMenu(anchor: View) {
-        val popup = PopupMenu(requireContext(), anchor)
-        popup.menuInflater.inflate(R.menu.menu_schedule_list_add, popup.menu)
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
+        anchor.showCardMenu(R.menu.menu_schedule_list_add) { id ->
+            when (id) {
                 R.id.menu_add_schedule -> { openEdit(0L); true }
                 R.id.menu_add_activity -> { pending(); true }
                 R.id.menu_add_moment -> { pending(); true }
@@ -125,14 +123,11 @@ class ScheduleListFragment : Fragment() {
                 else -> false
             }
         }
-        popup.show()
     }
 
     private fun showLongMenu(schedule: Schedule, anchor: View) {
-        val popup = PopupMenu(requireContext(), anchor)
-        popup.menuInflater.inflate(R.menu.menu_schedule_longpress, popup.menu)
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
+        anchor.showCardMenu(R.menu.menu_schedule_longpress) { id ->
+            when (id) {
                 R.id.menu_item_edit -> { openEdit(schedule.id); true }
                 R.id.menu_item_rename -> { showRenameDialog(schedule); true }
                 R.id.menu_schedule_share -> { shareSchedule(schedule); true }
@@ -140,7 +135,6 @@ class ScheduleListFragment : Fragment() {
                 else -> false
             }
         }
-        popup.show()
     }
 
     /**

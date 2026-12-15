@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.widget.PopupMenu
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -16,6 +15,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.mysched.R
 import com.example.mysched.data.entity.Moment
 import com.example.mysched.databinding.FragmentHomeBinding
+import com.example.mysched.ui.common.showCardMenu
 import com.example.mysched.ui.horarios.moments.EditMomentFragment
 import com.example.mysched.util.dayLabelRes
 import com.google.android.material.chip.Chip
@@ -136,10 +136,8 @@ class HomeFragment : Fragment() {
     // ---------- FAB ----------
 
     private fun showAddMenu(anchor: View) {
-        val popup = PopupMenu(requireContext(), anchor)
-        popup.menuInflater.inflate(R.menu.menu_add, popup.menu)
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
+        anchor.showCardMenu(R.menu.menu_add) { id ->
+            when (id) {
                 R.id.menu_add_schedule -> {
                     findNavController().navigate(
                         R.id.action_home_to_editSchedule, bundleOf("scheduleId" to 0L),
@@ -163,16 +161,13 @@ class HomeFragment : Fragment() {
                 else -> false
             }
         }
-        popup.show()
     }
 
     // ---------- long press ----------
 
     private fun showLongMenu(row: HomeRow, anchor: View) {
-        val popup = PopupMenu(requireContext(), anchor)
-        popup.menuInflater.inflate(R.menu.menu_moment_longpress, popup.menu)
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
+        anchor.showCardMenu(R.menu.menu_moment_longpress) { id ->
+            when (id) {
                 R.id.menu_item_edit -> {
                     findNavController().navigate(
                         R.id.action_home_to_editMoment,
@@ -197,6 +192,5 @@ class HomeFragment : Fragment() {
                 else -> false
             }
         }
-        popup.show()
     }
 }

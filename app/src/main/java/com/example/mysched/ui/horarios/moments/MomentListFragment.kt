@@ -4,7 +4,6 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.appcompat.widget.PopupMenu
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
@@ -16,6 +15,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.mysched.R
 import com.example.mysched.data.entity.Moment
 import com.example.mysched.databinding.FragmentMomentListBinding
+import com.example.mysched.ui.common.showCardMenu
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
@@ -93,10 +93,8 @@ class MomentListFragment : Fragment() {
     }
 
     private fun showAddMenu(anchor: View) {
-        val popup = PopupMenu(requireContext(), anchor)
-        popup.menuInflater.inflate(R.menu.menu_add, popup.menu)
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
+        anchor.showCardMenu(R.menu.menu_add) { id ->
+            when (id) {
                 R.id.menu_add_schedule -> {
                     findNavController().popBackStack(R.id.scheduleListFragment, false); true
                 }
@@ -107,20 +105,16 @@ class MomentListFragment : Fragment() {
                 else -> false
             }
         }
-        popup.show()
     }
 
     private fun showLongMenu(moment: Moment, anchor: View) {
-        val popup = PopupMenu(requireContext(), anchor)
-        popup.menuInflater.inflate(R.menu.menu_moment_longpress, popup.menu)
-        popup.setOnMenuItemClickListener { item ->
-            when (item.itemId) {
+        anchor.showCardMenu(R.menu.menu_moment_longpress) { id ->
+            when (id) {
                 R.id.menu_item_edit -> { openEdit(moment.id); true }
                 R.id.menu_item_delete -> { showDeleteDialog(moment); true }
                 else -> false
             }
         }
-        popup.show()
     }
 
     private fun showDeleteDialog(moment: Moment) {
