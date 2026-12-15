@@ -103,4 +103,23 @@ class BackupManagerTest {
     fun deserialize_rejectsMalformedJson() {
         BackupManager.deserialize("esto no es json {")
     }
+
+    /**
+     * Lo que produce "Compartir horario": el mismo formato, con una sola entrada
+     * en `schedules` y su subárbol. Tiene que seguir siendo un backup válido
+     * (el importador no distingue el caso).
+     */
+    @Test
+    fun singleScheduleFileIsStillAValidBackup() {
+        val json = BackupManager.serialize(
+            schedules = listOf(schedules.first()),
+            activities = activities.filter { it.scheduleId == 1L },
+            moments = moments.filter { it.activityId == 10L },
+            exportedAt = 7L,
+        )
+        val payload = BackupManager.deserialize(json)
+        assertEquals(1, payload.schedules.size)
+        assertEquals(listOf(10L), payload.activities.map { it.id })
+        assertEquals(listOf(100L, 101L), payload.moments.map { it.id })
+    }
 }

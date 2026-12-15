@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Rutas que expone el FileProvider de la app. Sólo hace falta el caché de
+    "compartir horario": el JSON se escribe ahí y se entrega como content://
+    con permiso de lectura temporal al receptor.
+-->
+<paths>
+    <cache-path
+        name="shared"
+        path="shared/" />
+</paths>

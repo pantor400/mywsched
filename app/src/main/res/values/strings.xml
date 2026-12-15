@@ -20,6 +20,8 @@
     <string name="action_edit">Editar</string>
     <string name="action_rename">Renombrar</string>
     <string name="action_duplicate">Duplicar</string>
+    <string name="action_share">Compartir</string>
+    <string name="action_import_schedule">Importar horario…</string>
     <string name="action_delete">Borrar</string>
     <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>
@@ -150,6 +152,12 @@
     <string name="settings_data_title">Datos</string>
     <string name="settings_export">Exportar JSON…</string>
     <string name="settings_import">Importar JSON…</string>
+    <string name="settings_import_title">¿Cómo importar?</string>
+    <string name="settings_import_mode_add">Añadir a mis datos</string>
+    <string name="settings_import_mode_replace">Reemplazar todo</string>
+    <string name="settings_import_replace_title">¿Reemplazar todos los datos?</string>
+    <string name="settings_import_replace_message">Se borrarán tus horarios, actividades y momentos actuales y se escribirá el contenido del archivo con sus IDs originales. Úsalo sólo para restaurar una copia de seguridad tuya.</string>
+    <string name="settings_import_replace_confirm">Reemplazar</string>
     <string name="settings_wipe">Borrar todos los datos</string>
     <string name="settings_wipe_title">¿Borrar todo?</string>
     <string name="settings_wipe_message">Se eliminarán todos los horarios, actividades y momentos. Esta acción no se puede deshacer.</string>
@@ -158,9 +166,19 @@
     <string name="settings_wipe_bad_confirm">Texto de confirmación incorrecto</string>
     <string name="settings_wipe_done">Datos borrados</string>
     <string name="settings_tag_hint">Toca una etiqueta para renombrarla o eliminarla de todos los elementos.</string>
-    <string name="settings_import_warning">Al importar se reemplaza todo el contenido actual.</string>
+    <string name="settings_import_warning">Puedes añadir el archivo a lo que ya tienes o reemplazarlo entero; se pregunta antes de elegir el archivo.</string>
     <string name="settings_export_ok">Horarios exportados correctamente</string>
     <string name="settings_export_fail">Error al exportar: %1$s</string>
-    <string name="settings_import_ok">Horarios importados correctamente</string>
+    <string name="settings_import_ok">Datos reemplazados</string>
     <string name="settings_import_fail">Error al importar: %1$s</string>
+
+    <!-- Compartir / importar un horario suelto -->
+    <string name="import_added_ok">Añadido: %1$d horario(s), %2$d actividad(es), %3$d momento(s)</string>
+    <string name="share_schedule_text">Horario “%1$s” exportado desde mySched</string>
+    <string name="share_schedule_gone">El horario ya no existe</string>
+
+    <string-array name="import_modes">
+        <item>@string/settings_import_mode_add</item>
+        <item>@string/settings_import_mode_replace</item>
+    </string-array>
 </resources>

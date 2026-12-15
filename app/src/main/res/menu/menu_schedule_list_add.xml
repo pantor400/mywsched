@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Menú del FAB de la lista de HORARIOS: los tres de `menu_add` más la
+    entrada de importar. Se separa de `menu_add` (que comparten Home,
+    Actividades y Momentos) para que "Importar horario" no aparezca en
+    pantallas donde no tiene handler.
+-->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/menu_add_schedule"
+        android:title="@string/action_add_schedule" />
+    <item
+        android:id="@+id/menu_add_activity"
+        android:title="@string/action_add_activity" />
+    <item
+        android:id="@+id/menu_add_moment"
+        android:title="@string/action_add_moment" />
+    <item
+        android:id="@+id/menu_import_schedule"
+        android:title="@string/action_import_schedule" />
+</menu>

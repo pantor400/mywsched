@@ -8,7 +8,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Serializa / deserializa toda la base de datos a JSON usando `org.json`.
+ * Serializa / deserializa la base de datos a JSON usando `org.json`.
  *
  * Formato:
  * ```
@@ -21,9 +21,17 @@ import org.json.JSONObject
  * }
  * ```
  *
- * En el import se **conservan los IDs** originales y se reemplazan las
- * tablas enteras. Cualquier JSON de otra versión o con claves huérfanas
- * se rechaza antes de tocar la BD.
+ * Hay dos modos de lectura, y un archivo puede contener uno o varios
+ * horarios (compartir un horario genera exactamente el mismo formato, sólo
+ * que con una entrada en `schedules`):
+ *
+ * - [importReplace]: reemplaza las tablas enteras conservando los IDs del
+ *   archivo. Es la ruta de restauración de una copia de seguridad.
+ * - [importMerge]: añade el contenido creando IDs nuevos. No borra nada y
+ *   no puede pisar filas locales; es la ruta de "compartir un horario".
+ *
+ * Cualquier JSON de otra versión, con claves huérfanas o con relaciones
+ * rotas se rechaza antes de tocar la BD.
  */
 object BackupManager {
 
@@ -41,12 +49,38 @@ object BackupManager {
         repo.snapshotSchedules(), repo.snapshotActivities(), repo.snapshotMoments(),
     )
 
-    suspend fun import(repo: ScheduleRepository, json: String) {
+    /**
+     * JSON de **un solo horario** con sus actividades y momentos, listo para
+     * compartir. Devuelve null si el horario ya no existe. El archivo resultante
+     * es un backup válido: se puede volver a abrir con cualquiera de los dos
+     * modos de importación.
+     */
+    suspend fun exportSchedule(repo: ScheduleRepository, scheduleId: Long): String? {
+        val schedule = repo.findSchedule(scheduleId) ?: return null
+        val activities = repo.snapshotActivities().filter { it.scheduleId == scheduleId }
+        val activityIds = activities.mapTo(HashSet()) { it.id }
+        val moments = repo.snapshotMoments().filter { it.activityId in activityIds }
+        return serialize(listOf(schedule), activities, moments)
+    }
+
+    /** Restauración completa: borra lo actual y escribe el archivo tal cual. */
+    suspend fun importReplace(repo: ScheduleRepository, json: String) {
         val payload = deserialize(json)
         repo.wipeAll()
         if (payload.schedules.isNotEmpty()) repo.insertSchedulesRaw(payload.schedules)
         if (payload.activities.isNotEmpty()) repo.insertActivitiesRaw(payload.activities)
         if (payload.moments.isNotEmpty()) repo.insertMomentsRaw(payload.moments)
+    }
+
+    /**
+     * Añade el contenido del archivo sin borrar nada (ver
+     * [ScheduleRepository.mergeBackup]). Importar dos veces el mismo horario
+     * crea dos copias independientes; es intencionado, así nadie pierde datos
+     * por un doble clic.
+     */
+    suspend fun importMerge(repo: ScheduleRepository, json: String): ScheduleRepository.MergeCounts {
+        val payload = deserialize(json)
+        return repo.mergeBackup(payload.schedules, payload.activities, payload.moments)
     }
 
     // ---------- Núcleo puro (testable en JVM) ----------

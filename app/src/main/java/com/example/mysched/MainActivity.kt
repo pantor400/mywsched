@@ -1,6 +1,10 @@
 package com.example.mysched
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -11,7 +15,10 @@ import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.example.mysched.data.DemoSeed
+import com.example.mysched.data.ScheduleRepository
 import com.example.mysched.databinding.ActivityMainBinding
+import com.example.mysched.util.BackupManager
+import com.example.mysched.util.JsonDocuments
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -19,6 +26,9 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var navController: NavController
+
+    private val repo: ScheduleRepository
+        get() = MySchedApp.from(application).repository
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Android 15+ fuerza edge-to-edge; lo habilitamos explícitamente
@@ -41,10 +51,55 @@ class MainActivity : AppCompatActivity() {
         // Datos de ejemplo sólo en builds debug para poder inspeccionar
         // la UI sin crear horarios a mano. No pisa datos existentes.
         if (BuildConfig.DEBUG) {
-            val repo = MySchedApp.from(application).repository
             lifecycleScope.launch(Dispatchers.IO) { DemoSeed.seedIfEmpty(repo) }
         }
+
+        // savedInstanceState == null evita reimportar al girar el teléfono:
+        // la actividad recibe el mismo Intent ACTION_SEND en cada onCreate.
+        if (savedInstanceState == null) handleIncomingShare(intent)
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // La actividad ya estaba viva (el launcher la trae al frente): el
+        // archivo compartido también hay que procesarlo aquí.
+        handleIncomingShare(intent)
+    }
+
+    /**
+     * Un JSON compartido hacia mySched se **añade** a lo que ya haya; por esta
+     * ruta nunca se reemplaza la base de datos, para que recibir no pueda
+     * borrar datos de nadie. Después se salta a la lista de horarios para que
+     * el resultado sea visible.
+     */
+    private fun handleIncomingShare(intent: Intent) {
+        if (intent.action != Intent.ACTION_SEND) return
+        val uri = shareStreamOf(intent) ?: return
+        lifecycleScope.launch {
+            val message = runCatching {
+                BackupManager.importMerge(repo, JsonDocuments.read(this@MainActivity, uri))
+            }.fold(
+                onSuccess = {
+                    binding.bottomNav.selectedItemId = R.id.scheduleListFragment
+                    getString(R.string.import_added_ok, it.schedules, it.activities, it.moments)
+                },
+                onFailure = {
+                    getString(R.string.settings_import_fail, it.message ?: it.javaClass.simpleName)
+                },
+            )
+            Toast.makeText(this@MainActivity, message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Lee EXTRA_STREAM usando el getter tipado que exige Android 13+. */
+    private fun shareStreamOf(intent: Intent): Uri? =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            intent.getParcelableExtra(Intent.EXTRA_STREAM)
+        }
 
     /**
      * El nav graph es plano: los sub-destinos (listas anidadas y editores) no

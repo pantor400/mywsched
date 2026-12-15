@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Estilo del bottom-nav. En vertical hereda tal cual el componente
+        Material3 (80dp de alto, iconos 24dp, etiqueta 12sp). En horizontal
+        se sustituye por la variante compacta de values-land/styles.xml, que
+        mantiene el mismo nombre de estilo.
+    -->
+    <style name="Widget.MySched.BottomNav" parent="Widget.Material3.BottomNavigationView" />
+
+    <!-- Etiqueta de los items; el padre es la tipografía M3 de nav bar. -->
+    <style name="TextAppearance.MySched.BottomNav.Item" parent="TextAppearance.Material3.LabelSmall" />
+</resources>

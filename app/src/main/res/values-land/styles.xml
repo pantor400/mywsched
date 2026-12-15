@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        Variante compacta del bottom-nav para horizontal. El estilo por
+        defecto de Material3 fija `android:minHeight` en 80dp
+        (m3_bottom_nav_min_height) y reparte 12dp arriba + 16dp abajo, así
+        que bajar iconos y etiquetas no sirve de nada si no se quita ese
+        suelo. `NavigationBarView` lee itemPaddingTop/Bottom, itemIconSize y
+        los text appearance; no existe un `itemVerticalPadding` en el
+        styleable, por eso se ponen los dos paddings.
+
+        Alto resultante ≈ 5 + 20 + 4 + 15 + 5 = ~49dp (antes 80dp).
+    -->
+    <style name="Widget.MySched.BottomNav" parent="Widget.Material3.BottomNavigationView">
+        <item name="android:minHeight">0dp</item>
+        <item name="itemIconSize">20dp</item>
+        <item name="itemPaddingTop">5dp</item>
+        <item name="itemPaddingBottom">5dp</item>
+        <item name="itemTextAppearanceActive">@style/TextAppearance.MySched.BottomNav.Item</item>
+        <item name="itemTextAppearanceInactive">@style/TextAppearance.MySched.BottomNav.Item</item>
+    </style>
+
+    <style name="TextAppearance.MySched.BottomNav.Item" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">11sp</item>
+    </style>
+</resources>

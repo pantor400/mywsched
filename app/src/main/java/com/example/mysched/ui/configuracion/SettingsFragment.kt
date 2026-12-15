@@ -14,6 +14,8 @@ import com.example.mysched.data.ScheduleRepository
 import com.example.mysched.data.prefs.AppPrefs
 import com.example.mysched.databinding.FragmentSettingsBinding
 import com.example.mysched.util.BackupManager
+import com.example.mysched.util.JsonDocuments
+import com.example.mysched.util.ScheduleShare
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
@@ -28,7 +30,9 @@ import java.util.Locale
  *
  * - Apariencia: selector de tema (auto/claro/oscuro).
  * - Datos: exportar/importar JSON vía SAF y borrado total con doble
- *   confirmación (escribir `BORRAR`).
+ *   confirmación (escribir `BORRAR`). Al importar se pregunta el modo:
+ *   **añadir** (no se pierde nada) o **reemplazar** (restaura la copia tal
+ *   cual, y por eso exige confirmación explícita).
  *
  * El formato de hora se resolvió quitar: la app sigue a `DateFormat.
  * is24HourFormat(ctx)` del sistema y deja de exponerse aquí. La gestión
@@ -43,6 +47,10 @@ class SettingsFragment : Fragment() {
     private val repo: ScheduleRepository
         get() = (requireActivity().application as MySchedApp).repository
 
+    /** Modo elegido en [chooseImportMode]; se lee al volver del selector. */
+    private enum class ImportMode { ADD, REPLACE }
+    private var importMode = ImportMode.ADD
+
     private val exportLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
     ) { uri ->
@@ -50,11 +58,7 @@ class SettingsFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val json = withContext(Dispatchers.IO) { BackupManager.export(repo) }
-                withContext(Dispatchers.IO) {
-                    requireContext().contentResolver.openOutputStream(uri)?.use { out ->
-                        out.write(json.toByteArray())
-                    } ?: error("No se pudo abrir el flujo de salida")
-                }
+                JsonDocuments.write(requireContext(), uri, json)
                 toast(R.string.settings_export_ok)
             } catch (e: Exception) {
                 toast(getString(R.string.settings_export_fail, e.message ?: e.javaClass.simpleName))
@@ -66,15 +70,22 @@ class SettingsFragment : Fragment() {
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         uri ?: return@registerForActivityResult
+        val replace = importMode == ImportMode.REPLACE
         viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val json = withContext(Dispatchers.IO) {
-                    requireContext().contentResolver.openInputStream(uri)?.use { input ->
-                        input.readBytes().decodeToString()
-                    } ?: error("No se pudo abrir el flujo de entrada")
+                val json = JsonDocuments.read(requireContext(), uri)
+                if (replace) {
+                    BackupManager.importReplace(repo, json)
+                    toast(R.string.settings_import_ok)
+                } else {
+                    val added = BackupManager.importMerge(repo, json)
+                    toast(
+                        getString(
+                            R.string.import_added_ok,
+                            added.schedules, added.activities, added.moments,
+                        ),
+                    )
                 }
-                BackupManager.import(repo, json)
-                toast(R.string.settings_import_ok)
             } catch (e: Exception) {
                 toast(getString(R.string.settings_import_fail, e.message ?: e.javaClass.simpleName))
             }
@@ -92,6 +103,9 @@ class SettingsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        savedInstanceState?.getString(STATE_IMPORT_MODE)
+            ?.let { runCatching { ImportMode.valueOf(it) }.getOrNull() }
+            ?.let { importMode = it }
         setupThemePicker()
         setupDataSection()
     }
@@ -99,6 +113,15 @@ class SettingsFragment : Fragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    /**
+     * El modo sobrevive a la rotación: si se gira el teléfono con el selector
+     * abierto, el fragment se recrea y sin esto el resultado caería en ADD.
+     */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(STATE_IMPORT_MODE, importMode.name)
     }
 
     // ---------- Apariencia ----------
@@ -146,10 +169,41 @@ class SettingsFragment : Fragment() {
                 SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date()) + ".json"
             exportLauncher.launch(suggested)
         }
-        binding.btnImport.setOnClickListener {
-            importLauncher.launch(arrayOf("application/json", "text/plain", "text/*", "*/*"))
-        }
+        binding.btnImport.setOnClickListener { chooseImportMode() }
         binding.btnWipe.setOnClickListener { confirmWipe() }
+    }
+
+    /**
+     * Antes de abrir el selector se decide el modo, porque el picker de
+     * documentos no da ningún sitio para preguntar después. Añadir es la opción
+     * por defecto y la única que no puede destruir datos.
+     */
+    private fun chooseImportMode() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.settings_import_title)
+            .setItems(R.array.import_modes) { _, which ->
+                if (which == 0) launchPicker(ImportMode.ADD) else confirmReplace()
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
+    }
+
+    private fun confirmReplace() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.settings_import_replace_title)
+            .setMessage(R.string.settings_import_replace_message)
+            .setPositiveButton(R.string.settings_import_replace_confirm) { _, _ ->
+                launchPicker(ImportMode.REPLACE)
+            }
+            .setNegativeButton(R.string.action_cancel, null)
+            .show()
+    }
+
+    private fun launchPicker(mode: ImportMode) {
+        importMode = mode
+        importLauncher.launch(
+            arrayOf(ScheduleShare.MIME_TYPE, "text/plain", "text/*", "*/*"),
+        )
     }
 
     private fun confirmWipe() {
@@ -181,5 +235,9 @@ class SettingsFragment : Fragment() {
 
     private fun toast(res: Int) {
         if (isAdded) Toast.makeText(requireContext(), res, Toast.LENGTH_SHORT).show()
+    }
+
+    private companion object {
+        const val STATE_IMPORT_MODE = "import_mode"
     }
 }

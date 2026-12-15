@@ -1,5 +1,6 @@
 package com.example.mysched.data
 
+import androidx.room.withTransaction
 import com.example.mysched.data.entity.Moment
 import com.example.mysched.data.entity.Schedule
 import com.example.mysched.data.entity.ScheduledActivity
@@ -170,4 +171,47 @@ class ScheduleRepository(private val db: ScheduleDatabase) {
     suspend fun insertSchedulesRaw(list: List<Schedule>) = db.scheduleDao().insertAll(list)
     suspend fun insertActivitiesRaw(list: List<ScheduledActivity>) = db.activityDao().insertAll(list)
     suspend fun insertMomentsRaw(list: List<Moment>) = db.momentDao().insertAll(list)
+
+    /**
+     * Añade un bloque de datos **sin tocar lo que ya existe**, reasignando
+     * IDs: los archivos compartidos traen los ids del dispositivo de origen
+     * y reutilizarlos chocaría (o peor, `REPLACE` pisaría) con filas locales.
+     * Cada entidad se inserta con `id = 0` para que SQLite genere una nueva y
+     * se rehacen las relaciones schedule -> actividad -> momento con el mapa
+     * de traducción. Todo va en una transacción: si algo falla no queda el
+     * horario a medias.
+     *
+     * Se conservan `createdAt`/`updatedAt` del archivo para no perder la
+     * antigüedad real de los datos.
+     *
+     * @return número de filas creadas de cada tipo.
+     */
+    suspend fun mergeBackup(
+        schedules: List<Schedule>,
+        activities: List<ScheduledActivity>,
+        moments: List<Moment>,
+    ): MergeCounts = db.withTransaction {
+        val scheduleMap = HashMap<Long, Long>(schedules.size)
+        schedules.forEach { s ->
+            scheduleMap[s.id] = db.scheduleDao().insert(s.copy(id = 0L))
+        }
+        var addedActivities = 0
+        val activityMap = HashMap<Long, Long>(activities.size)
+        activities.forEach { a ->
+            // deserialize() garantiza que el padre está en el mismo payload.
+            val newScheduleId = scheduleMap.getValue(a.scheduleId)
+            activityMap[a.id] = db.activityDao().insert(a.copy(id = 0L, scheduleId = newScheduleId))
+            addedActivities++
+        }
+        var addedMoments = 0
+        moments.forEach { m ->
+            val newActivityId = activityMap[m.activityId] ?: return@forEach
+            db.momentDao().insert(m.copy(id = 0L, activityId = newActivityId))
+            addedMoments++
+        }
+        MergeCounts(schedules = scheduleMap.size, activities = addedActivities, moments = addedMoments)
+    }
+
+    /** Filas creadas por [mergeBackup]. */
+    data class MergeCounts(val schedules: Int, val activities: Int, val moments: Int)
 }

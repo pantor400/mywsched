@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Menú de la card de un HORARIO. Es distinto del de actividades
+    (menu_item_longpress) porque aquí caben acciones globales del contenedor:
+    compartir su JSON e importar uno.
+-->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/menu_item_edit"
+        android:title="@string/action_edit" />
+    <item
+        android:id="@+id/menu_item_rename"
+        android:title="@string/action_rename" />
+    <item
+        android:id="@+id/menu_schedule_share"
+        android:title="@string/action_share" />
+    <item
+        android:id="@+id/menu_item_delete"
+        android:title="@string/action_delete" />
+</menu>

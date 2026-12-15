@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
@@ -14,23 +15,53 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.mysched.MySchedApp
 import com.example.mysched.R
+import com.example.mysched.data.ScheduleRepository
 import com.example.mysched.data.entity.Schedule
 import com.example.mysched.databinding.FragmentScheduleListBinding
+import com.example.mysched.util.BackupManager
+import com.example.mysched.util.JsonDocuments
+import com.example.mysched.util.ScheduleShare
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.google.android.material.textfield.TextInputEditText
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class ScheduleListFragment : Fragment() {
 
     private var _binding: FragmentScheduleListBinding? = null
     private val binding get() = _binding!!
 
+    private val repo: ScheduleRepository
+        get() = (requireActivity().application as MySchedApp).repository
+
     private val viewModel: ScheduleViewModel by viewModels {
         ScheduleViewModel.factory(requireActivity().application)
     }
     private lateinit var adapter: ScheduleAdapter
+
+    /** Importa un JSON y lo AÑADE a lo existente: ids nuevos, nada se borra. */
+    private val importLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        uri ?: return@registerForActivityResult
+        viewLifecycleOwner.lifecycleScope.launch {
+            val message = runCatching {
+                BackupManager.importMerge(repo, JsonDocuments.read(requireContext(), uri))
+            }.fold(
+                onSuccess = {
+                    getString(R.string.import_added_ok, it.schedules, it.activities, it.moments)
+                },
+                onFailure = {
+                    getString(R.string.settings_import_fail, it.message ?: it.javaClass.simpleName)
+                },
+            )
+            Snackbar.make(binding.root, message, Snackbar.LENGTH_LONG).show()
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -79,12 +110,18 @@ class ScheduleListFragment : Fragment() {
 
     private fun showAddMenu(anchor: View) {
         val popup = PopupMenu(requireContext(), anchor)
-        popup.menuInflater.inflate(R.menu.menu_add, popup.menu)
+        popup.menuInflater.inflate(R.menu.menu_schedule_list_add, popup.menu)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.menu_add_schedule -> { openEdit(0L); true }
                 R.id.menu_add_activity -> { pending(); true }
                 R.id.menu_add_moment -> { pending(); true }
+                R.id.menu_import_schedule -> {
+                    importLauncher.launch(
+                        arrayOf(ScheduleShare.MIME_TYPE, "text/plain", "text/*"),
+                    )
+                    true
+                }
                 else -> false
             }
         }
@@ -93,16 +130,44 @@ class ScheduleListFragment : Fragment() {
 
     private fun showLongMenu(schedule: Schedule, anchor: View) {
         val popup = PopupMenu(requireContext(), anchor)
-        popup.menuInflater.inflate(R.menu.menu_item_longpress, popup.menu)
+        popup.menuInflater.inflate(R.menu.menu_schedule_longpress, popup.menu)
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 R.id.menu_item_edit -> { openEdit(schedule.id); true }
                 R.id.menu_item_rename -> { showRenameDialog(schedule); true }
+                R.id.menu_schedule_share -> { shareSchedule(schedule); true }
                 R.id.menu_item_delete -> { showDeleteDialog(schedule); true }
                 else -> false
             }
         }
         popup.show()
+    }
+
+    /**
+     * Genera el JSON de este horario (con sus actividades y momentos) y abre el
+     * selector de destino. Se escribe en cacheDir y se entrega vía FileProvider,
+     * nunca con una ruta file:// (Android 7+ lo rechazaría).
+     */
+    private fun shareSchedule(schedule: Schedule) {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val failure = runCatching {
+                val json = withContext(Dispatchers.IO) {
+                    BackupManager.exportSchedule(repo, schedule.id)
+                } ?: error(getString(R.string.share_schedule_gone))
+                startActivity(
+                    ScheduleShare.sendIntent(
+                        requireContext(),
+                        ScheduleShare.fileNameFor(schedule.name),
+                        json,
+                        getString(R.string.share_schedule_text, schedule.name),
+                    ),
+                )
+            }.exceptionOrNull()
+            failure?.let {
+                Snackbar.make(binding.root, it.message ?: it.javaClass.simpleName, Snackbar.LENGTH_SHORT)
+                    .show()
+            }
+        }
     }
 
     private fun showRenameDialog(schedule: Schedule) {

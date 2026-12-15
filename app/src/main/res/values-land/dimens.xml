@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        En horizontal un teléfono apenas tiene ~400dp de alto: una cabecera
+        de 56dp y un bottom-nav de 80dp se comían casi un tercio de la
+        pantalla. Aquí se reducen ambos.
+    -->
+    <dimen name="toolbar_height">44dp</dimen>
+</resources>
