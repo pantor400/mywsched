@@ -1,0 +1,4 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Tema nocturno: hereda del base Material3 DayNight, que ya responde a isLightTheme=false. -->
+    <style name="Theme.MySched" parent="Base.Theme.MySched" />
+</resources>

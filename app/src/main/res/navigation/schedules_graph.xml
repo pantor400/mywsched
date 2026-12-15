@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Pestaña Horarios: pila propia lista → actividades → momentos → editores.
+  `popBackStack(R.id.scheduleListFragment, false)` de MomentListFragment
+  sigue funcionando porque la lista vive en este mismo grafo.
+-->
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/schedules_graph"
+    app:startDestination="@id/scheduleListFragment">
+
+    <fragment
+        android:id="@+id/scheduleListFragment"
+        android:name="com.example.mysched.ui.horarios.ScheduleListFragment"
+        android:label="@string/tab_schedules"
+        tools:layout="@layout/fragment_schedule_list">
+        <action
+            android:id="@+id/action_scheduleList_to_editSchedule"
+            app:destination="@id/editScheduleFragment" />
+        <action
+            android:id="@+id/action_scheduleList_to_activityList"
+            app:destination="@id/activityListFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/editScheduleFragment"
+        android:name="com.example.mysched.ui.horarios.EditScheduleFragment"
+        android:label="@string/edit_schedule_title"
+        tools:layout="@layout/fragment_edit_schedule">
+        <argument
+            android:name="scheduleId"
+            app:argType="long"
+            android:defaultValue="0L" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/activityListFragment"
+        android:name="com.example.mysched.ui.horarios.activities.ActivityListFragment"
+        android:label="@string/tab_schedules"
+        tools:layout="@layout/fragment_activity_list">
+        <argument
+            android:name="scheduleId"
+            app:argType="long"
+            android:defaultValue="0L" />
+        <action
+            android:id="@+id/action_activityList_to_editActivity"
+            app:destination="@id/editActivityFragment" />
+        <action
+            android:id="@+id/action_activityList_to_momentList"
+            app:destination="@id/momentListFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/editActivityFragment"
+        android:name="com.example.mysched.ui.horarios.activities.EditActivityFragment"
+        android:label="@string/edit_activity_title"
+        tools:layout="@layout/fragment_edit_activity">
+        <argument
+            android:name="activityId"
+            app:argType="long"
+            android:defaultValue="0L" />
+        <argument
+            android:name="scheduleId"
+            app:argType="long"
+            android:defaultValue="0L" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/momentListFragment"
+        android:name="com.example.mysched.ui.horarios.moments.MomentListFragment"
+        android:label="@string/tab_schedules"
+        tools:layout="@layout/fragment_moment_list">
+        <argument
+            android:name="activityId"
+            app:argType="long"
+            android:defaultValue="0L" />
+        <action
+            android:id="@+id/action_momentList_to_editMoment"
+            app:destination="@id/editMomentFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/editMomentFragment"
+        android:name="com.example.mysched.ui.horarios.moments.EditMomentFragment"
+        android:label="@string/edit_moment_title"
+        tools:layout="@layout/fragment_edit_moment">
+        <argument
+            android:name="momentId"
+            app:argType="long"
+            android:defaultValue="0L" />
+        <argument
+            android:name="activityId"
+            app:argType="long"
+            android:defaultValue="0L" />
+    </fragment>
+
+</navigation>

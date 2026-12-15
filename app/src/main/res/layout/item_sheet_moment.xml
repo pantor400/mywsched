@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="40dp"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="4dp"
+    android:fontFamily="monospace"
+    android:maxLines="1"
+    android:ellipsize="end"
+    android:textAppearance="?attr/textAppearanceBodyLarge"
+    tools:text="08:30 – 10:00 · Miércoles" />

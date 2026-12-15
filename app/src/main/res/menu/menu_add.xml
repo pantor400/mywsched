@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/menu_add_schedule"
+        android:title="@string/action_add_schedule" />
+    <item
+        android:id="@+id/menu_add_activity"
+        android:title="@string/action_add_activity" />
+    <item
+        android:id="@+id/menu_add_moment"
+        android:title="@string/action_add_moment" />
+</menu>
