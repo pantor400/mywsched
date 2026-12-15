@@ -9,15 +9,28 @@
         los text appearance; no existe un `itemVerticalPadding` en el
         styleable, por eso se ponen los dos paddings.
 
-        Alto resultante ≈ 5 + 20 + 4 + 15 + 5 = ~49dp (antes 80dp).
+        Alto resultante ≈ 6 + 20 + 4 + 15 + 6 = ~51dp (antes 80dp).
     -->
     <style name="Widget.MySched.BottomNav" parent="Widget.Material3.BottomNavigationView">
         <item name="android:minHeight">0dp</item>
         <item name="itemIconSize">20dp</item>
-        <item name="itemPaddingTop">5dp</item>
-        <item name="itemPaddingBottom">5dp</item>
+        <item name="itemPaddingTop">6dp</item>
+        <item name="itemPaddingBottom">6dp</item>
         <item name="itemTextAppearanceActive">@style/TextAppearance.MySched.BottomNav.Item</item>
         <item name="itemTextAppearanceInactive">@style/TextAppearance.MySched.BottomNav.Item</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.MySched.BottomNav.ActiveIndicator</item>
+    </style>
+
+    <!--
+        El indicador M3 mide 32dp (40dp expandido) y va centrado sobre el
+        icono: con iconos de 20dp y 6dp de padding se saldría del item, así
+        que también se encoge.
+    -->
+    <style name="Widget.MySched.BottomNav.ActiveIndicator"
+        parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:height">28dp</item>
+        <item name="android:width">56dp</item>
+        <item name="expandedHeight">30dp</item>
     </style>
 
     <style name="TextAppearance.MySched.BottomNav.Item" parent="TextAppearance.Material3.LabelSmall">
