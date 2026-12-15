@@ -33,9 +33,14 @@ import kotlinx.coroutines.launch
  *
  * El alto es **fijo** en las dos orientaciones: la cabecera, los chips y
  * el encabezado de sección no se mueven, y solo «Momentos de esta
- * actividad» se desplaza en vertical dentro de su ScrollView. En
+ * actividad» se desplaza en vertical dentro de su NestedScrollView. En
  * horizontal el 45% de la pantalla son ~162 dp y no dejaba sitio a la
  * lista, así que allí el fijo es un porcentaje mayor.
+ *
+ * La lista tiene que ser `NestedScrollView` (no `ScrollView`) para que
+ * [com.google.android.material.bottomsheet.BottomSheetBehavior] la reconozca
+ * como child desplazable y le deje el gesto; y el behavior no es arrastrable
+ * para que deslizar no pueda cerrar la tarjeta.
  */
 class MomentDetailSheet : BottomSheetDialogFragment() {
 
@@ -169,6 +174,13 @@ class MomentDetailSheet : BottomSheetDialogFragment() {
             maxHeight = target
             isFitToContents = true
             skipCollapsed = true
+            // La tarjeta no se arrastra: solo tiene una posición (peek ==
+            // expandido), así que arrastrarla no lleva a ningún sitio y lo que
+            // hacía era robarle el gesto a la lista de momentos (cerrando el
+            // sheet al intentar subirlo). Se cierra pulsando fuera o con Atrás:
+            // `isHideable` se deja como está porque BottomSheetDialog lo liga a
+            // `cancelable` y el manejo de Atrás depende de él.
+            isDraggable = false
             state = BottomSheetBehavior.STATE_EXPANDED
         }
     }

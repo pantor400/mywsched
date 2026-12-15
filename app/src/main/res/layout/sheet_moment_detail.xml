@@ -67,7 +67,11 @@
         android:visibility="gone"
         tools:visibility="visible" />
 
-    <ScrollView
+    <!-- NestedScrollView y no ScrollView: BottomSheetBehavior.findScrollingChild()
+         busca un NestedScrollingChild, y android.widget.ScrollView no lo es. Sin
+         eso la hoja se queda el gesto (ViewDragHelper captura la card), la lista
+         no puede volver hacia arriba y el arrastre parece un intento de cerrar. -->
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
@@ -78,5 +82,5 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical" />
-    </ScrollView>
+    </androidx.core.widget.NestedScrollView>
 </LinearLayout>
