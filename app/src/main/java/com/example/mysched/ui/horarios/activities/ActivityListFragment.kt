@@ -112,7 +112,11 @@ class ActivityListFragment : Fragment() {
                     true
                 }
                 R.id.menu_add_activity -> { openEdit(0L, scheduleId); true }
-                R.id.menu_add_moment -> { Snackbar.make(binding.root, R.string.todo_pending, Snackbar.LENGTH_SHORT).show(); true }
+                R.id.menu_add_moment -> {
+                    // Falta elegir la actividad: hay que entrar antes en una.
+                    Snackbar.make(binding.root, R.string.pick_parent_first, Snackbar.LENGTH_SHORT).show()
+                    true
+                }
                 else -> false
             }
         }

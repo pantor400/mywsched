@@ -51,8 +51,8 @@
     <string name="tag_input_hint">Nombre de la etiqueta</string>
     <string name="tag_empty">Sin etiquetas</string>
 
-    <!-- Placeholder para hitos siguientes -->
-    <string name="todo_pending">Llega en el próximo hito</string>
+    <!-- Añadir un elemento cuyo padre todavía no está elegido -->
+    <string name="pick_parent_first">Primero elige dónde debe ir</string>
 
     <!-- Home / bottom sheet -->
     <string name="sheet_moments_section">Momentos de esta actividad</string>

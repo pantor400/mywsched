@@ -112,8 +112,8 @@ class ScheduleListFragment : Fragment() {
         anchor.showCardMenu(R.menu.menu_schedule_list_add) { id ->
             when (id) {
                 R.id.menu_add_schedule -> { openEdit(0L); true }
-                R.id.menu_add_activity -> { pending(); true }
-                R.id.menu_add_moment -> { pending(); true }
+                R.id.menu_add_activity -> { showPickParentHint(); true }
+                R.id.menu_add_moment -> { showPickParentHint(); true }
                 R.id.menu_import_schedule -> {
                     importLauncher.launch(
                         arrayOf(ScheduleShare.MIME_TYPE, "text/plain", "text/*"),
@@ -197,8 +197,13 @@ class ScheduleListFragment : Fragment() {
             .show()
     }
 
-    private fun pending() {
-        Snackbar.make(binding.root, R.string.todo_pending, Snackbar.LENGTH_SHORT).show()
+    /**
+     * Desde la lista de horarios no hay contexto suficiente para crear una
+     * actividad o un momento: falta el padre. Se avisa de que hay que entrar
+     * antes en el horario / la actividad donde debe quedar.
+     */
+    private fun showPickParentHint() {
+        Snackbar.make(binding.root, R.string.pick_parent_first, Snackbar.LENGTH_SHORT).show()
     }
 
     override fun onDestroyView() {
