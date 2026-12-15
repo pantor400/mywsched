@@ -38,19 +38,6 @@ class HomeFragment : Fragment() {
 
     private lateinit var adapter: HomeMomentAdapter
 
-    /**
-     * Si al ocultar la pestaña se mostraba el día actual. Con el host vivo
-     * (multi-back-stack) la app puede cruzar la medianoche sin recrearse;
-     * [onResume] usa esta bandera para seguir mostrando "Hoy" sin pisar
-     * un día que el usuario eligió a mano.
-     */
-    private var showingToday = true
-
-    override fun onResume() {
-        super.onResume()
-        if (showingToday) viewModel.resetToToday()
-    }
-
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -104,7 +91,6 @@ class HomeFragment : Fragment() {
 
     private fun renderDay(iso: Int) {
         val today = Moment.todayIsoDay()
-        showingToday = iso == today
         binding.toolbar.setTitle(
             if (iso == today) R.string.tab_home else dayLabelRes(iso),
         )

@@ -9,6 +9,7 @@
     <!-- Mensajes vacíos -->
     <string name="home_empty">Nada programado para hoy.</string>
     <string name="schedules_empty">Aún no tienes horarios. Pulsa + para crear el primero.</string>
+    <string name="settings_placeholder">Configuración próximamente.</string>
 
     <!-- Acciones comunes -->
     <string name="action_add">Añadir</string>
@@ -18,6 +19,7 @@
     <string name="action_add_moment">Añadir momento</string>
     <string name="action_edit">Editar</string>
     <string name="action_rename">Renombrar</string>
+    <string name="action_duplicate">Duplicar</string>
     <string name="action_delete">Borrar</string>
     <string name="action_save">Guardar</string>
     <string name="action_cancel">Cancelar</string>
@@ -27,14 +29,17 @@
     <string name="edit_new_schedule_title">Nuevo horario</string>
     <string name="edit_schedule_title">Editar horario</string>
     <string name="schedule_name_label">Nombre</string>
+    <string name="schedule_name_hint">p. ej. Universidad 2026</string>
     <string name="schedule_description_label">Descripción (opcional)</string>
     <string name="schedule_tags_label">Etiquetas</string>
     <string name="schedule_add_tag">+ etiqueta</string>
     <string name="tags_more">…</string>
     <string name="schedule_name_required">El nombre es obligatorio</string>
+    <string name="schedule_saved">Horario guardado</string>
 
     <!-- Menú largo -->
     <string name="rename_dialog_title">Renombrar</string>
+    <string name="rename_hint">Nuevo nombre</string>
     <string name="delete_schedule_title">¿Borrar "%1$s"?</string>
     <string name="delete_schedule_message">Se borrarán también todas sus actividades y momentos. Esta acción no se puede deshacer.</string>
     <string name="schedule_deleted">Horario borrado</string>
@@ -42,12 +47,14 @@
     <!-- Tag input -->
     <string name="tag_input_title">Añadir etiqueta</string>
     <string name="tag_input_hint">Nombre de la etiqueta</string>
+    <string name="tag_empty">Sin etiquetas</string>
 
     <!-- Placeholder para hitos siguientes -->
     <string name="todo_pending">Llega en el próximo hito</string>
 
     <!-- Home / bottom sheet -->
     <string name="sheet_moments_section">Momentos de esta actividad</string>
+    <string name="home_today">Hoy</string>
     <string name="home_row_content_desc">%1$s, %2$s de %3$s</string>
 
     <!-- Lista de actividades -->
@@ -57,19 +64,23 @@
     <string name="edit_new_activity_title">Nueva actividad</string>
     <string name="edit_activity_title">Editar actividad</string>
     <string name="activity_name_label">Nombre</string>
+    <string name="activity_name_hint">p. ej. Cálculo I</string>
     <string name="activity_description_label">Descripción (opcional)</string>
     <string name="activity_parent_schedule_label">Horario</string>
     <string name="activity_parent_required">Selecciona un horario</string>
+    <string name="activity_no_schedules">Primero crea un horario en la pestaña Horarios</string>
     <string name="activity_parent_tags_label">Etiquetas heredadas del horario</string>
     <string name="activity_own_tags_label">Etiquetas</string>
     <string name="activity_custom_fields_label">Campos personalizados</string>
     <string name="activity_add_field">+ Añadir campo</string>
+    <string name="activity_saved">Actividad guardada</string>
 
     <!-- Diálogo campo personalizado -->
     <string name="field_dialog_new_title">Nuevo campo</string>
     <string name="field_dialog_edit_title">Editar campo</string>
     <string name="field_name_hint">Nombre del campo (p. ej. Lugar)</string>
     <string name="field_value_hint">Valor</string>
+    <string name="field_name_required">El nombre es obligatorio</string>
 
     <!-- Menú largo actividad -->
     <string name="delete_activity_title">¿Borrar "%1$s"?</string>
@@ -85,8 +96,11 @@
     <string name="moment_parent_activity_label">Actividad</string>
     <string name="moment_parent_required">Selecciona una actividad</string>
     <string name="moment_day_label">Día</string>
+    <string name="moment_start_label">Hora de inicio</string>
+    <string name="moment_end_label">Hora de fin</string>
     <string name="moment_description_label">Descripción (opcional)</string>
     <string name="moment_cross_midnight">→ día siguiente</string>
+    <string name="moment_saved">Momento guardado</string>
     <string name="moment_deleted">Momento borrado</string>
     <string name="delete_moment_title">¿Borrar este momento?</string>
     <string name="delete_moment_message">La actividad conservará sus demás momentos.</string>
@@ -115,9 +129,24 @@
     <!-- Configuración -->
     <string name="settings_appearance_title">Apariencia</string>
     <string name="settings_theme_label">Tema</string>
+    <string name="settings_time_label">Formato de hora</string>
     <string name="settings_theme_auto">Automático</string>
     <string name="settings_theme_light">Claro</string>
     <string name="settings_theme_dark">Oscuro</string>
+    <string name="settings_time_auto">Automático</string>
+    <string name="settings_time_12">12 h (AM/PM)</string>
+    <string name="settings_time_24">24 h</string>
+    <string name="settings_tags_title">Etiquetas</string>
+    <string name="settings_tags_empty">Aún no hay etiquetas creadas.</string>
+    <string name="settings_tags_count">%1$d etiqueta(s) en uso</string>
+    <string name="settings_tag_action_title">Etiqueta: %1$s</string>
+    <string name="settings_tag_action_rename">Renombrar en cascada…</string>
+    <string name="settings_tag_action_delete">Eliminar de todos…</string>
+    <string name="settings_tag_rename_title">Renombrar etiqueta</string>
+    <string name="settings_tag_rename_hint">Nuevo nombre</string>
+    <string name="settings_tag_delete_title">¿Eliminar “%1$s”?</string>
+    <string name="settings_tag_delete_message">Se quitará de todos los horarios, actividades y momentos que la usen.</string>
+    <string name="settings_tag_done">Etiquetas actualizadas</string>
     <string name="settings_data_title">Datos</string>
     <string name="settings_export">Exportar JSON…</string>
     <string name="settings_import">Importar JSON…</string>
@@ -128,6 +157,7 @@
     <string name="settings_wipe_confirm">Confirmar borrado</string>
     <string name="settings_wipe_bad_confirm">Texto de confirmación incorrecto</string>
     <string name="settings_wipe_done">Datos borrados</string>
+    <string name="settings_tag_hint">Toca una etiqueta para renombrarla o eliminarla de todos los elementos.</string>
     <string name="settings_import_warning">Al importar se reemplaza todo el contenido actual.</string>
     <string name="settings_export_ok">Horarios exportados correctamente</string>
     <string name="settings_export_fail">Error al exportar: %1$s</string>
