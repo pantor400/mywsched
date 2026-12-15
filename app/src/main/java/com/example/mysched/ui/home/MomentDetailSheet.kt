@@ -29,10 +29,13 @@ import kotlinx.coroutines.launch
  *
  * Muestra: nombre de la actividad, descripción como subtítulo,
  * etiquetas heredadas (transitivas) y la lista de **todos** los
- * momentos de esa actividad, resaltando el pulsado. En vertical se
- * corta a ~45% de la pantalla; en horizontal ese porcentaje son
- * ~162 dp y no cabía ni la lista de momentos, así que allí el sheet
- * crece con su contenido hasta casi llenar la pantalla.
+ * momentos de esa actividad, resaltando el pulsado.
+ *
+ * El alto es **fijo** en las dos orientaciones: la cabecera, los chips y
+ * el encabezado de sección no se mueven, y solo «Momentos de esta
+ * actividad» se desplaza en vertical dentro de su ScrollView. En
+ * horizontal el 45% de la pantalla son ~162 dp y no dejaba sitio a la
+ * lista, así que allí el fijo es un porcentaje mayor.
  */
 class MomentDetailSheet : BottomSheetDialogFragment() {
 
@@ -149,22 +152,21 @@ class MomentDetailSheet : BottomSheetDialogFragment() {
             com.google.android.material.R.id.design_bottom_sheet,
         ) ?: return
         val behavior = BottomSheetBehavior.from(sheet)
-        if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            // Horizontal: ~360 dp de alto en total. Fijar el 45% dejaba la
-            // cabecera y los chips, y la lista de momentos desaparecía detrás.
-            // El sheet se queda con lo que pide su contenido, tope al 90%.
-            val cap = (resources.displayMetrics.heightPixels * LANDSCAPE_MAX_FRACTION).toInt()
-            sheet.layoutParams = sheet.layoutParams.apply {
-                height = ViewGroup.LayoutParams.WRAP_CONTENT
+        // Alto fijo: la cabecera queda quieta y solo la lista de momentos
+        // se desplaza. Un LinearLayout hijo con wrap_content dentro de un
+        // padre de alto exacto recibe AT_MOST(resto), y es lo que hace que
+        // el ScrollView recorte y scrolle en vez de desbordar la tarjeta.
+        val fraction =
+            if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
+                LANDSCAPE_FRACTION
+            } else {
+                PEEK_FRACTION
             }
-            behavior.maxHeight = cap
-            behavior.peekHeight = cap
-        } else {
-            val target = (resources.displayMetrics.heightPixels * PEEK_FRACTION).toInt()
-            sheet.layoutParams = sheet.layoutParams.apply { height = target }
-            behavior.peekHeight = target
-        }
+        val target = (resources.displayMetrics.heightPixels * fraction).toInt()
+        sheet.layoutParams = sheet.layoutParams.apply { height = target }
         behavior.apply {
+            peekHeight = target
+            maxHeight = target
             isFitToContents = true
             skipCollapsed = true
             state = BottomSheetBehavior.STATE_EXPANDED
@@ -179,7 +181,10 @@ class MomentDetailSheet : BottomSheetDialogFragment() {
     companion object {
         private const val ARG_MOMENT_ID = "momentId"
         private const val PEEK_FRACTION = 0.45f
-        private const val LANDSCAPE_MAX_FRACTION = 0.9f
+
+        // ~260 dp de los 360 dp de alto: cabecera + chips + dos filas de
+        // momentos, el resto se alcanza deslizando la lista.
+        private const val LANDSCAPE_FRACTION = 0.72f
 
         fun newInstance(momentId: Long) = MomentDetailSheet().apply {
             arguments = bundleOf(ARG_MOMENT_ID to momentId)
