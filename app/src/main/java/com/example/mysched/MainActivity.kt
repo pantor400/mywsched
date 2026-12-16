@@ -41,7 +41,15 @@ class MainActivity : AppCompatActivity() {
     /** Solicita POST_NOTIFICATIONS (Android 13+); si se deniega, no hay avisos. */
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
-    ) { /* El resultado no bloquea nada: las alarmas siguen programadas. */ }
+    ) { granted ->
+        NotificationPrefs.setNotifPermissionAsked(this)
+        // Denegación definitiva: el sistema no volverá a preguntar.
+        if (!granted &&
+            !shouldShowRequestPermissionRationale(android.Manifest.permission.POST_NOTIFICATIONS)
+        ) {
+            showNotificationPermissionHelp()
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Android 15+ fuerza edge-to-edge; lo habilitamos explícitamente
@@ -77,13 +85,51 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Pide el permiso de notificaciones la primera vez (Android 13+). */
+    /**
+     * Pide el permiso de notificaciones solo con los avisos activos (sin
+     * ellos no hay nada que notificar). Tras una denegación definitiva el
+     * sistema ya no vuelve a preguntar: entonces se guía a los ajustes de la
+     * app en vez de dejar los avisos muertos en silencio.
+     */
     private fun requestNotificationPermissionIfNeeded() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            !MomentNotifications.hasPermission(this)
-        ) {
-            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        if (!NotificationPrefs.isEnabled(this)) return
+        if (MomentNotifications.hasPermission(this)) return
+        val asked = NotificationPrefs.isNotifPermissionAsked(this)
+        val rationale = shouldShowRequestPermissionRationale(
+            android.Manifest.permission.POST_NOTIFICATIONS,
+        )
+        if (asked && !rationale) {
+            showNotificationPermissionHelp()
+            return
         }
+        // Nunca se pidió, o se denegó una vez (el sistema aún permite
+        // volver a preguntar en lanzamientos posteriores).
+        notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    /** Guía a la pantalla de notificaciones de la app (denegación definitiva). */
+    private fun showNotificationPermissionHelp() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.notif_perm_help_title)
+            .setMessage(R.string.notif_perm_help_message)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.notif_exact_alarm_open) { _, _ ->
+                val detailsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", packageName, null)
+                }
+                val settingsIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                        putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                    }
+                } else {
+                    detailsIntent
+                }
+                runCatching { startActivity(settingsIntent) }.onFailure {
+                    startActivity(detailsIntent)
+                }
+            }
+            .show()
     }
 
     /**

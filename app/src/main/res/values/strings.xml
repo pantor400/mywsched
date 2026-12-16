@@ -219,6 +219,8 @@
     <string name="notif_exact_alarm_title">Alarmas exactas</string>
     <string name="notif_exact_alarm_message">mySched necesita el permiso «Alarmas y recordatorios» para que los avisos suenen a la hora exacta. Sin él, pueden retrasarse.</string>
     <string name="notif_exact_alarm_open">Abrir ajustes</string>
+    <string name="notif_perm_help_title">Notificaciones denegadas</string>
+    <string name="notif_perm_help_message">mySched no puede mostrar los avisos porque el permiso de notificaciones está denegado y el sistema ya no pregunta. Actívalo en Ajustes → Aplicaciones → mySched → Notificaciones.</string>
     <string name="notif_battery_title">Avisos puntuales</string>
     <string name="notif_battery_message">Para que los avisos suenen a la hora aunque la app esté en segundo plano, mySched necesita no ser optimizado por la batería. En algunos teléfonos (HyperOS) conviene además activar «Inicio automático» en Ajustes → Aplicaciones → mySched.</string>
 </resources>

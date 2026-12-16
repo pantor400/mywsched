@@ -21,6 +21,7 @@ object NotificationPrefs {
     private const val KEY_ENABLED = "enabled"
     private const val KEY_LEAD = "lead_minutes"
     private const val KEY_BATTERY_ASKED = "battery_exemption_asked"
+    private const val KEY_NOTIF_ASKED = "notif_permission_asked"
 
     /** Opciones de antelación ofrecidas en Configuración (minutos antes). */
     val LEAD_OPTIONS = intArrayOf(0, 5, 10, 15, 30)
@@ -58,5 +59,18 @@ object NotificationPrefs {
 
     fun setBatteryExemptionAsked(ctx: Context) {
         prefs(ctx).edit { putBoolean(KEY_BATTERY_ASKED, true) }
+    }
+
+    /**
+     * Si ya se lanzó alguna vez el diálogo del sistema de POST_NOTIFICATIONS.
+     * Sirve para distinguir «nunca se pidió» de «denegación definitiva»:
+     * tras dos denegaciones el sistema no vuelve a preguntar y hay que guiar
+     * a los ajustes de la app. No toca [version].
+     */
+    fun isNotifPermissionAsked(ctx: Context): Boolean =
+        prefs(ctx).getBoolean(KEY_NOTIF_ASKED, false)
+
+    fun setNotifPermissionAsked(ctx: Context) {
+        prefs(ctx).edit { putBoolean(KEY_NOTIF_ASKED, true) }
     }
 }
