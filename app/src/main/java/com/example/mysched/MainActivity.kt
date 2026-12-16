@@ -1,12 +1,16 @@
 package com.example.mysched
 
+import android.app.AlarmManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.util.Log
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -17,9 +21,12 @@ import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
 import com.example.mysched.data.DemoSeed
 import com.example.mysched.data.ScheduleRepository
+import com.example.mysched.data.prefs.NotificationPrefs
 import com.example.mysched.databinding.ActivityMainBinding
+import com.example.mysched.notifications.MomentNotifications
 import com.example.mysched.util.BackupManager
 import com.example.mysched.util.JsonDocuments
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -30,6 +37,11 @@ class MainActivity : AppCompatActivity() {
 
     private val repo: ScheduleRepository
         get() = MySchedApp.from(application).repository
+
+    /** Solicita POST_NOTIFICATIONS (Android 13+); si se deniega, no hay avisos. */
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { /* El resultado no bloquea nada: las alarmas siguen programadas. */ }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Android 15+ fuerza edge-to-edge; lo habilitamos explícitamente
@@ -57,7 +69,80 @@ class MainActivity : AppCompatActivity() {
 
         // savedInstanceState == null evita reimportar al girar el teléfono:
         // la actividad recibe el mismo Intent ACTION_SEND en cada onCreate.
-        if (savedInstanceState == null) handleIncomingShare(intent)
+        if (savedInstanceState == null) {
+            handleIncomingShare(intent)
+            requestNotificationPermissionIfNeeded()
+            promptExactAlarmIfNeeded()
+            promptBatteryExemptionIfNeeded()
+        }
+    }
+
+    /** Pide el permiso de notificaciones la primera vez (Android 13+). */
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            !MomentNotifications.hasPermission(this)
+        ) {
+            notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+
+    /**
+     * En Android 12+ las alarmas exactas necesitan «Alarmas y recordatorios».
+     * Si no se concedió (y los avisos están activos), se explica y se abre la
+     * pantalla del sistema; sin ella el programador cae a alarmas inexactas.
+     */
+    private fun promptExactAlarmIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        if (!NotificationPrefs.isEnabled(this)) return
+        val am = getSystemService(AlarmManager::class.java)
+        if (am.canScheduleExactAlarms()) return
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.notif_exact_alarm_title)
+            .setMessage(R.string.notif_exact_alarm_message)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.notif_exact_alarm_open) { _, _ ->
+                val settingsIntent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                    data = Uri.fromParts("package", packageName, null)
+                }
+                startActivity(settingsIntent)
+            }
+            .show()
+    }
+
+    /**
+     * Sin exención de optimización de batería, en ROMs como HyperOS las
+     * alarmas exactas de apps en segundo plano se retrasan minutos. Se pregunta
+     * una sola vez: si ya se eximió (o ya se preguntó), no se molesta más.
+     *
+     * El `@Suppress` es la política de Play Store sobre
+     * REQUEST_IGNORE_BATTERY_OPTIMIZATIONS; no aplica a una app personal
+     * instalada fuera de la tienda y sin ella HyperOS retrasa las alarmas.
+     */
+    @Suppress("BatteryLife")
+    private fun promptBatteryExemptionIfNeeded() {
+        if (!NotificationPrefs.isEnabled(this)) return
+        if (NotificationPrefs.isBatteryExemptionAsked(this)) return
+        val pm = getSystemService(PowerManager::class.java)
+        if (pm.isIgnoringBatteryOptimizations(packageName)) {
+            NotificationPrefs.setBatteryExemptionAsked(this)
+            return
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.notif_battery_title)
+            .setMessage(R.string.notif_battery_message)
+            .setNegativeButton(R.string.action_cancel, null)
+            .setPositiveButton(R.string.notif_exact_alarm_open) { _, _ ->
+                NotificationPrefs.setBatteryExemptionAsked(this)
+                val settingsIntent = Intent(
+                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                ).apply {
+                    data = Uri.fromParts("package", packageName, null)
+                }
+                runCatching { startActivity(settingsIntent) }.onFailure {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                }
+            }
+            .show()
     }
 
     override fun onNewIntent(intent: Intent) {

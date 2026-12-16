@@ -23,6 +23,10 @@ interface MomentDao {
     @Query("SELECT * FROM moments")
     suspend fun snapshotAll(): List<Moment>
 
+    /** Todos los momentos; lo observa el programador de alarmas para reprogramar. */
+    @Query("SELECT * FROM moments")
+    fun observeAll(): Flow<List<Moment>>
+
     @Query("SELECT * FROM moments WHERE id = :id")
     suspend fun byId(id: Long): Moment?
 

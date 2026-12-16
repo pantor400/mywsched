@@ -12,6 +12,7 @@ import com.example.mysched.MySchedApp
 import com.example.mysched.R
 import com.example.mysched.data.ScheduleRepository
 import com.example.mysched.data.prefs.AppPrefs
+import com.example.mysched.data.prefs.NotificationPrefs
 import com.example.mysched.databinding.FragmentSettingsBinding
 import com.example.mysched.util.BackupManager
 import com.example.mysched.util.JsonDocuments
@@ -107,6 +108,7 @@ class SettingsFragment : Fragment() {
             ?.let { runCatching { ImportMode.valueOf(it) }.getOrNull() }
             ?.let { importMode = it }
         setupThemePicker()
+        setupNotificationsSection()
         setupDataSection()
     }
 
@@ -160,6 +162,44 @@ class SettingsFragment : Fragment() {
         val idx = themeCodes.indexOf(AppPrefs.theme).coerceAtLeast(0)
         binding.themeButton.text = themeLabels[idx]
     }
+
+    // ---------- Avisos ----------
+
+    /**
+     * Interruptor global de avisos y selector de antelación (minutos antes de
+     * la hora prevista del momento). Cambiar cualquiera de los dos incrementa
+     * NotificationPrefs.version y el observador de MySchedApp reprograma las
+     * alarmas; aquí no hay que tocar AlarmManager.
+     */
+    private fun setupNotificationsSection() {
+        binding.notifSwitch.isChecked = NotificationPrefs.isEnabled(requireContext())
+        binding.notifSwitch.setOnCheckedChangeListener { _, checked ->
+            NotificationPrefs.setEnabled(requireContext(), checked)
+        }
+        updateLeadButton()
+        binding.leadButton.setOnClickListener {
+            val options = NotificationPrefs.LEAD_OPTIONS
+            val labels = options.map { leadLabel(it) }.toTypedArray()
+            MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settings_notifications_lead)
+                .setItems(labels) { _, which ->
+                    options.getOrNull(which)?.let {
+                        NotificationPrefs.setLeadMinutes(requireContext(), it)
+                        updateLeadButton()
+                    }
+                }
+                .setNegativeButton(R.string.action_cancel, null)
+                .show()
+        }
+    }
+
+    private fun updateLeadButton() {
+        binding.leadButton.text = leadLabel(NotificationPrefs.leadMinutes(requireContext()))
+    }
+
+    private fun leadLabel(minutes: Int): String =
+        if (minutes == 0) getString(R.string.settings_lead_zero)
+        else getString(R.string.settings_lead_minutes, minutes)
 
     // ---------- Datos ----------
 

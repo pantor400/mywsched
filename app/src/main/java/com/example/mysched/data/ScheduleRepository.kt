@@ -79,6 +79,9 @@ class ScheduleRepository(private val db: ScheduleDatabase) {
     suspend fun deleteActivity(id: Long) = db.activityDao().deleteById(id)
 
     // ---------- Moments ----------
+    /** Todos los momentos; el programador de alarmas los observa para reprogramar. */
+    val allMoments: Flow<List<Moment>> = db.momentDao().observeAll()
+
     fun momentsFor(activityId: Long): Flow<List<Moment>> =
         db.momentDao().observeForActivity(activityId)
 

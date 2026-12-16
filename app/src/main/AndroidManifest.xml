@@ -2,6 +2,20 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Avisos y alarmas exactas para los recordatorios de momentos (Hito 3).
+         POST_NOTIFICATIONS: Android 13+. SCHEDULE_EXACT_ALARM: Android 12+
+         (si no se concede, se cae a alarmas inexactas). RECEIVE_BOOT_COMPLETED:
+         las alarmas no sobreviven a un reinicio y hay que reprogramarlas.
+         REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: sin la exención de batería, en
+         ROMs como HyperOS las alarmas de apps en segundo plano se retrasan.
+         El aviso de lint BatteryLife es la política de Play Store, que no
+         aplica a una app personal instalada fuera de la tienda. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission
+        android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
     <application
         android:name=".MySchedApp"
         android:allowBackup="true"
@@ -48,6 +62,23 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <!-- Alarma de un momento: muestra el aviso y reprograma la semana
+             siguiente (los momentos son recurrentes). -->
+        <receiver
+            android:name=".notifications.MomentAlarmReceiver"
+            android:exported="false" />
+
+        <!-- Reprograma las alarmas tras reiniciar el teléfono o tras
+             actualizar la app (el sistema invalida los PendingIntents). -->
+        <receiver
+            android:name=".notifications.BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

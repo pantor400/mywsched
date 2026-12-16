@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">mySched</string>
 
     <!-- Tabs -->
@@ -207,4 +207,18 @@
     <string name="color_picker_sat">Saturación</string>
     <string name="color_picker_brillo">Brillo</string>
     <string name="action_accept">Aceptar</string>
+
+    <!-- Avisos (notificaciones de momentos) -->
+    <string name="settings_notifications_title">Avisos</string>
+    <string name="settings_notifications_enable">Activar avisos</string>
+    <string name="settings_notifications_lead">Avisar antes</string>
+    <string name="settings_lead_zero" tools:ignore="Typos">En el momento</string>
+    <string name="settings_lead_minutes">%1$d min antes</string>
+    <string name="notif_channel_name">Avisos de momentos</string>
+    <string name="notif_channel_desc" tools:ignore="Typos">Avisos minutos antes de cada momento programado.</string>
+    <string name="notif_exact_alarm_title">Alarmas exactas</string>
+    <string name="notif_exact_alarm_message">mySched necesita el permiso «Alarmas y recordatorios» para que los avisos suenen a la hora exacta. Sin él, pueden retrasarse.</string>
+    <string name="notif_exact_alarm_open">Abrir ajustes</string>
+    <string name="notif_battery_title">Avisos puntuales</string>
+    <string name="notif_battery_message">Para que los avisos suenen a la hora aunque la app esté en segundo plano, mySched necesita no ser optimizado por la batería. En algunos teléfonos (HyperOS) conviene además activar «Inicio automático» en Ajustes → Aplicaciones → mySched.</string>
 </resources>

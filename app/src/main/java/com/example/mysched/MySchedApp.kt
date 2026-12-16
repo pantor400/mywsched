@@ -4,10 +4,21 @@ import android.app.Application
 import com.example.mysched.data.ScheduleDatabase
 import com.example.mysched.data.ScheduleRepository
 import com.example.mysched.data.prefs.AppPrefs
+import com.example.mysched.data.prefs.NotificationPrefs
+import com.example.mysched.notifications.MomentAlarmScheduler
+import com.example.mysched.notifications.MomentNotifications
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 
 /**
- * Application que expone un [ScheduleRepository] único para toda la app
- * y carga las [AppPrefs] al iniciar (tema + formato de hora).
+ * Application que expone un [ScheduleRepository] único para toda la app,
+ * carga las [AppPrefs] al iniciar (tema + formato de hora) y mantiene las
+ * alarmas de los momentos al día: crea el canal de notificaciones y, desde un
+ * observador residente, reprograma cuando cambian los momentos o los ajustes
+ * de avisos.
  */
 class MySchedApp : Application() {
 
@@ -15,9 +26,27 @@ class MySchedApp : Application() {
         ScheduleRepository(ScheduleDatabase.get(this))
     }
 
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     override fun onCreate() {
         super.onCreate()
         AppPrefs.load(this)
+        MomentNotifications.createChannel(this)
+        observeAndReschedule()
+    }
+
+    /**
+     * Reprograma todas las alarmas cuando cambia la lista de momentos (cualquier
+     * CRUD) o los ajustes de avisos (interruptor / antelación). Un único
+     * colector con [combine] evita reprogramaciones duplicadas. El proceso
+     * puede morir en cualquier momento; las alarmas sobreviven hasta un
+     * reinicio, que cubre [com.example.mysched.notifications.BootReceiver].
+     */
+    private fun observeAndReschedule() {
+        appScope.launch {
+            combine(repository.allMoments, NotificationPrefs.version) { _, _ -> Unit }
+                .collect { MomentAlarmScheduler.rescheduleAll(this@MySchedApp) }
+        }
     }
 
     companion object {
