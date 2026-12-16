@@ -297,6 +297,10 @@ class WeeklyScheduleView @JvmOverloads constructor(
         val availWidth = (rect.width() - textPad * 2).toInt()
         val availHeight = rect.height() - textPad * 2
         if (availWidth <= 0 || availHeight <= 0) return null
+        // Con muchos carriles la columna queda tan estrecha que el nombre se
+        // partiría a una letra por línea: se deja el recuadro sin texto, que
+        // sigue siendo tocable para ver el momento.
+        if (availWidth < minTextWidth(text)) return null
 
         val metrics = blockTextPaint.fontMetrics
         val lineHeight = metrics.descent - metrics.ascent
@@ -310,6 +314,16 @@ class WeeklyScheduleView @JvmOverloads constructor(
             .build()
         slot.textTop = rect.top + textPad + max(0f, (availHeight - layout.height) / 2f)
         return layout
+    }
+
+    /**
+     * Ancho a partir del cual merece la pena escribir [text]: lo que ocupan
+     * [MIN_CHARS_PER_LINE] caracteres de su propio arranque, para que la medida
+     * dependa de la fuente y del texto y no de unos dp fijos.
+     */
+    private fun minTextWidth(text: String): Float {
+        val sample = min(text.length, 8)
+        return blockTextPaint.measureText(text, 0, sample) / sample * MIN_CHARS_PER_LINE
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -365,5 +379,8 @@ class WeeklyScheduleView @JvmOverloads constructor(
     private companion object {
         const val HOUR_HEIGHT_DP = 64f
         const val VERTICAL_PAD_DP = 12f
+
+        /** Por debajo de este número de caracteres por línea el nombre no se entiende. */
+        const val MIN_CHARS_PER_LINE = 5f
     }
 }
