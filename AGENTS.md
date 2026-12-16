@@ -95,8 +95,10 @@ Dispositivo de prueba: Redmi físico 720×1640 px, densidad 2.0 (360×820 dp; ho
   (`INSTALL_FAILED_USER_RESTRICTED`): reintentar `adb install` en primer plano suele funcionar.
 - `uiautomator dump` solo vuelca la ventana activa y devuelve clases genéricas
   (`NestedScrollView` aparece como `android.widget.ScrollView`).
-- El emulador QEMU desde el sandbox falla (SIGSEGV); `scripts/run-emulator.sh` lo evita con
-  `EMU_GPU=swiftshader_indirect`.
+- El emulador **no sirve como plan B sin móvil**: desde el sandbox `scripts/run-emulator.sh`
+  cree tener display (existe `DISPLAY=:0` pero no la conexión → Qt aborta), hay que forzar
+  `--no-window`, y aun así el proceso muere en el cold boot sin registrarse en `adb devices`.
+  Sin dispositivo, la verificación fuerte es mover el cálculo al modelo puro y probarlo en JVM.
 - Es el móvil en uso del usuario: no borrar sus datos ni sus archivos de prueba sin pedirlo.
 
 ## Convenciones de UI
@@ -134,7 +136,8 @@ Dispositivo de prueba: Redmi físico 720×1640 px, densidad 2.0 (360×820 dp; ho
 
 ## Git
 
-- Rama `master`, remoto `origin` = `git@github.com:pantor400/mywsched.git` por SSH con la
+- Rama `master` = lo estable; el trabajo nuevo va a **`dev`** y sólo se empuja/mergea cuando
+  el usuario lo pide. Remoto `origin` = `git@github.com:pantor400/mywsched.git` por SSH con la
   deploy key de `git config core.sshCommand` (sin passphrase; las credenciales del host no
   funcionan dentro del sandbox).
 - Mensajes de commit en español, imperativos y describiendo el cambio de comportamiento
