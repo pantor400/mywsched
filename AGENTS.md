@@ -15,7 +15,7 @@ Todo el texto visible y los comentarios del código están **en español**. Mant
 ./gradlew assembleAndroidTest           # tests instrumentados (MergeBackupTest)
 scripts/test-all.sh                     # clean + assembleDebug + tests JVM + assembleAndroidTest
 scripts/install-debug.sh                # espera dispositivo, instala y lanza MainActivity
-scripts/run-emulator.sh                 # AVD Medium_Phone_API_37.0 (headless por defecto)
+scripts/run-emulator.sh                 # AVD mySched_API_37 headless (ver EMULADOR.md)
 ```
 
 Estado de referencia: **0 errores de lint, ~73 warnings** preexistentes (sobre todo
@@ -95,10 +95,12 @@ Dispositivo de prueba: Redmi físico 720×1640 px, densidad 2.0 (360×820 dp; ho
   (`INSTALL_FAILED_USER_RESTRICTED`): reintentar `adb install` en primer plano suele funcionar.
 - `uiautomator dump` solo vuelca la ventana activa y devuelve clases genéricas
   (`NestedScrollView` aparece como `android.widget.ScrollView`).
-- El emulador **no sirve como plan B sin móvil**: desde el sandbox `scripts/run-emulator.sh`
-  cree tener display (existe `DISPLAY=:0` pero no la conexión → Qt aborta), hay que forzar
-  `--no-window`, y aun así el proceso muere en el cold boot sin registrarse en `adb devices`.
-  Sin dispositivo, la verificación fuerte es mover el cálculo al modelo puro y probarlo en JVM.
+- **Emulador sí sirve como plan B sin móvil** (verificado 2026-12-15): `scripts/run-emulator.sh`
+  arranca headless (`QT_QPA_PLATFORM=offscreen -no-window`) con `-gpu software` el AVD
+  `mySched_API_37`; `adb devices` lo ve como `emulator-5554 device` y `boot_completed=1` en
+  ~30 s. No usar `-read-only` (el overlay qcow2 llena el tmpfs de `/tmp` y el guest deja de
+  arrancar) ni `-gpu swiftshader_indirect` (SIGSEGV). El AVD `Medium_Phone_API_37.0` tiene
+  datos corruptos (zygote en bucle, `offline`); no se tocó.
 - Es el móvil en uso del usuario: no borrar sus datos ni sus archivos de prueba sin pedirlo.
 
 ## Convenciones de UI
