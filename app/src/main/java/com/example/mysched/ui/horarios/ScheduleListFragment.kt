@@ -77,6 +77,7 @@ class ScheduleListFragment : Fragment() {
 
         adapter = ScheduleAdapter(
             onClick = { s -> openActivities(s.id) },
+            onWeeklyClick = { s -> openWeekly(s.id) },
             onLongClick = { s, anchor -> showLongMenu(s, anchor) },
         )
         binding.list.layoutManager = LinearLayoutManager(requireContext())
@@ -104,6 +105,13 @@ class ScheduleListFragment : Fragment() {
     private fun openActivities(scheduleId: Long) {
         findNavController().navigate(
             R.id.action_scheduleList_to_activityList,
+            bundleOf("scheduleId" to scheduleId),
+        )
+    }
+
+    private fun openWeekly(scheduleId: Long) {
+        findNavController().navigate(
+            R.id.action_scheduleList_to_weeklySchedule,
             bundleOf("scheduleId" to scheduleId),
         )
     }

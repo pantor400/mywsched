@@ -25,7 +25,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 
 /**
- * Bottom sheet que se abre al tocar un momento de Home.
+ * Bottom sheet que se abre al tocar un momento de Home o un recuadro de la
+ * vista semanal.
  *
  * Muestra: nombre de la actividad, descripción como subtítulo,
  * etiquetas heredadas (transitivas) y la lista de **todos** los
@@ -78,7 +79,7 @@ class MomentDetailSheet : BottomSheetDialogFragment() {
                     val nav = findNavController()
                     dismissAllowingStateLoss()
                     nav.navigate(
-                        R.id.action_home_to_editMoment,
+                        R.id.editMomentFragment,
                         bundleOf(
                             EditMomentFragment.ARG_ID to momentId,
                             EditMomentFragment.ARG_ACTIVITY_ID to activityId,

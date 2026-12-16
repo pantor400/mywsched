@@ -54,6 +54,12 @@ class ActivityListFragment : Fragment() {
         viewModel.setSchedule(scheduleId)
 
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
+        binding.toolbar.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                R.id.menu_weekly_view -> { openWeekly(); true }
+                else -> false
+            }
+        }
 
         adapter = ActivityAdapter(
             onClick = { a -> openMomentList(a.id) },
@@ -90,6 +96,13 @@ class ActivityListFragment : Fragment() {
         findNavController().navigate(
             R.id.action_activityList_to_momentList,
             bundleOf("activityId" to activityId),
+        )
+    }
+
+    private fun openWeekly() {
+        findNavController().navigate(
+            R.id.action_activityList_to_weeklySchedule,
+            bundleOf(ARG_SCHEDULE_ID to scheduleId),
         )
     }
 

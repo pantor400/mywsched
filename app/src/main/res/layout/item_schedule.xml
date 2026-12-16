@@ -22,7 +22,7 @@
             android:id="@+id/name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="36dp"
+            android:layout_marginEnd="72dp"
             android:ellipsize="end"
             android:maxLines="1"
             android:textAppearance="?attr/textAppearanceTitleMedium"
@@ -50,6 +50,18 @@
             app:singleLine="true" />
 
     </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/weekly_button"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="44dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/weekly_view_title"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_weekly_view" />
 
     <ImageButton
         android:id="@+id/menu_button"

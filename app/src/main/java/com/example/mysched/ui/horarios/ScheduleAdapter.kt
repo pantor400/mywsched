@@ -16,6 +16,7 @@ import com.example.mysched.ui.common.renderTagsFitted
  */
 class ScheduleAdapter(
     private val onClick: (Schedule) -> Unit,
+    private val onWeeklyClick: (Schedule) -> Unit,
     private val onLongClick: (Schedule, View) -> Unit,
 ) : ListAdapter<Schedule, ScheduleAdapter.VH>(DIFF) {
 
@@ -25,11 +26,16 @@ class ScheduleAdapter(
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
-        holder.bind(getItem(position), onClick, onLongClick)
+        holder.bind(getItem(position), onClick, onWeeklyClick, onLongClick)
     }
 
     class VH(val b: ItemScheduleBinding) : RecyclerView.ViewHolder(b.root) {
-        fun bind(item: Schedule, onClick: (Schedule) -> Unit, onLongClick: (Schedule, View) -> Unit) {
+        fun bind(
+            item: Schedule,
+            onClick: (Schedule) -> Unit,
+            onWeeklyClick: (Schedule) -> Unit,
+            onLongClick: (Schedule, View) -> Unit,
+        ) {
             b.name.text = item.name
             val hasDesc = !item.description.isNullOrBlank()
             b.description.visibility = if (hasDesc) View.VISIBLE else View.GONE
@@ -37,6 +43,7 @@ class ScheduleAdapter(
             renderTagsFitted(b.tagsGroup, item.tags, maxRows = 1)
             b.root.setOnClickListener { onClick(item) }
             b.root.setOnLongClickListener { onLongClick(item, it); true }
+            b.weeklyButton.setOnClickListener { onWeeklyClick(item) }
             b.menuButton.setOnClickListener { onLongClick(item, it) }
         }
     }

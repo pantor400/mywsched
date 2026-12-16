@@ -89,6 +89,10 @@ class ScheduleRepository(private val db: ScheduleDatabase) {
     fun momentsForDay(dayOfWeek: Int): Flow<List<MomentWithActivity>> =
         db.momentDao().observeForDay(dayOfWeek)
 
+    /** Momentos de todo un horario con su actividad, para la vista semanal. */
+    fun momentsForSchedule(scheduleId: Long): Flow<List<MomentWithActivity>> =
+        db.momentDao().observeForSchedule(scheduleId)
+
     suspend fun findMoment(id: Long): Moment? = db.momentDao().byId(id)
 
     suspend fun createMoment(

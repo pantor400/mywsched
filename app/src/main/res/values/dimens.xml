@@ -7,4 +7,7 @@
         56dp es lo que devuelve `?attr/actionBarSize` en vertical.
     -->
     <dimen name="toolbar_height">56dp</dimen>
+
+    <!-- Columna izquierda de horas en la vista semanal. -->
+    <dimen name="weekly_time_gutter">56dp</dimen>
 </resources>

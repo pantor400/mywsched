@@ -154,6 +154,7 @@ class MainActivity : AppCompatActivity() {
             R.id.scheduleListFragment to R.id.scheduleListFragment,
             R.id.editScheduleFragment to R.id.scheduleListFragment,
             R.id.activityListFragment to R.id.scheduleListFragment,
+            R.id.weeklyScheduleFragment to R.id.scheduleListFragment,
             R.id.editActivityFragment to R.id.scheduleListFragment,
             R.id.momentListFragment to R.id.scheduleListFragment,
             R.id.editMomentFragment to R.id.scheduleListFragment,

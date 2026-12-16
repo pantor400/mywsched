@@ -41,6 +41,18 @@ interface MomentDao {
     )
     fun observeForDay(dayOfWeek: Int): Flow<List<MomentWithActivity>>
 
+    /** Todos los momentos de un horario (uniendo su actividad) para la vista semanal. */
+    @Transaction
+    @Query(
+        """
+        SELECT m.* FROM moments m
+        INNER JOIN scheduled_activities a ON a.id = m.activityId
+        WHERE a.scheduleId = :scheduleId
+        ORDER BY m.dayOfWeek ASC, m.startMin ASC, a.name COLLATE NOCASE ASC
+        """
+    )
+    fun observeForSchedule(scheduleId: Long): Flow<List<MomentWithActivity>>
+
     @Insert
     suspend fun insert(entity: Moment): Long
 

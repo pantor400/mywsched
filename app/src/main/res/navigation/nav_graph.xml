@@ -38,6 +38,9 @@
         <action
             android:id="@+id/action_scheduleList_to_activityList"
             app:destination="@id/activityListFragment" />
+        <action
+            android:id="@+id/action_scheduleList_to_weeklySchedule"
+            app:destination="@id/weeklyScheduleFragment" />
     </fragment>
 
     <fragment
@@ -66,6 +69,20 @@
         <action
             android:id="@+id/action_activityList_to_momentList"
             app:destination="@id/momentListFragment" />
+        <action
+            android:id="@+id/action_activityList_to_weeklySchedule"
+            app:destination="@id/weeklyScheduleFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/weeklyScheduleFragment"
+        android:name="com.example.mysched.ui.horarios.weekly.WeeklyScheduleFragment"
+        android:label="@string/weekly_view_title"
+        tools:layout="@layout/fragment_weekly_schedule">
+        <argument
+            android:name="scheduleId"
+            app:argType="long"
+            android:defaultValue="0L" />
     </fragment>
 
     <fragment

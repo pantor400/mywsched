@@ -12,6 +12,7 @@
         android:layout_width="match_parent"
         android:layout_height="@dimen/toolbar_height"
         app:layout_scrollFlags="scroll|enterAlways"
+        app:menu="@menu/menu_activity_list"
         app:navigationIcon="@drawable/ic_back"
         app:title="@string/tab_schedules" />
 

@@ -59,6 +59,17 @@
     <string name="home_today">Hoy</string>
     <string name="home_row_content_desc">%1$s, %2$s de %3$s</string>
 
+    <!-- Vista semanal -->
+    <string name="weekly_view_title">Vista semanal</string>
+    <string name="weekly_empty">Este horario aún no tiene momentos. Añade alguno en sus actividades para verlo aquí.</string>
+    <string name="day_abbr_1">Lun</string>
+    <string name="day_abbr_2">Mar</string>
+    <string name="day_abbr_3">Mié</string>
+    <string name="day_abbr_4">Jue</string>
+    <string name="day_abbr_5">Vie</string>
+    <string name="day_abbr_6">Sáb</string>
+    <string name="day_abbr_7">Dom</string>
+
     <!-- Lista de actividades -->
     <string name="activities_empty">Este horario aún no tiene actividades. Pulsa + para crear una.</string>
 
