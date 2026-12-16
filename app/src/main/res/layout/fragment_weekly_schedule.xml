@@ -1,101 +1,150 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
     tools:context=".ui.horarios.weekly.WeeklyScheduleFragment">
 
-    <com.google.android.material.appbar.MaterialToolbar
+    <!--
+        Cabecera propia en vez de MaterialToolbar: el botón de paleta va a la
+        derecha, tras el título, y el de volver a la izquierda. Mismo alto que
+        las toolbar de las demás pantallas (@dimen/toolbar_height, encogido en
+        horizontal).
+    -->
+    <LinearLayout
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="@dimen/toolbar_height"
-        app:navigationIcon="@drawable/ic_back"
-        app:title="@string/weekly_view_title" />
-
-    <!--
-        Cabecera de días: un hueco fijo del ancho de la columna de horas y siete
-        textos con peso igual. Queda alineada con la cuadrícula porque replica su
-        reparto ((ancho - 56dp) / 7) sin necesidad de anidar pesos.
-    -->
-    <LinearLayout
-        android:id="@+id/day_header"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="?attr/colorSurfaceContainerLow"
+        android:background="?attr/colorSurface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
+        android:paddingHorizontal="4dp">
+
+        <ImageButton
+            android:id="@+id/back_button"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/content_desc_back"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_back" />
+
+        <TextView
+            android:id="@+id/toolbar_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/weekly_view_title"
+            android:textAppearance="?attr/textAppearanceTitleLarge" />
+
+        <ImageButton
+            android:id="@+id/palette_button"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="8dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/content_desc_palette"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_palette" />
+    </LinearLayout>
+
+    <!--
+        Cabecera de días, sincronizada con el scroll horizontal por el
+        fragmento (translationX). El hueco a la izquierda del contenido
+        (weekly_time_gutter) queda fuera del clip para que la columna de horas
+        se vea siempre debajo. El ancho de cada día lo fija el fragmento con
+        weeklyColumnWidth, igual que la cuadrícula.
+    -->
+    <FrameLayout
+        android:id="@+id/header_clip"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/weekly_time_gutter"
+        android:background="?attr/colorSurfaceContainerLow"
         android:paddingTop="6dp"
         android:paddingBottom="6dp">
 
-        <Space
-            android:layout_width="@dimen/weekly_time_gutter"
-            android:layout_height="1dp" />
-
-        <TextView
-            android:layout_width="0dp"
+        <!--
+            Tira móvil dentro de la ventana de recorte: el fragmento la traslada
+            en horizontal siguiendo el scroll. Aunque el aviso UselessParent
+            sugiera quitarla, es la capa que se desplaza; el recorte lo pone
+            header_clip.
+        -->
+        <LinearLayout
+            android:id="@+id/header_inner"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="@string/day_abbr_1"
-            android:textAppearance="?attr/textAppearanceLabelMedium" />
+            android:orientation="horizontal"
+            tools:ignore="UselessParent">
 
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="@string/day_abbr_2"
-            android:textAppearance="?attr/textAppearanceLabelMedium" />
+            <TextView
+                android:id="@+id/day_abbr_1"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/day_abbr_1"
+                android:textAppearance="?attr/textAppearanceLabelMedium" />
 
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="@string/day_abbr_3"
-            android:textAppearance="?attr/textAppearanceLabelMedium" />
+            <TextView
+                android:id="@+id/day_abbr_2"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/day_abbr_2"
+                android:textAppearance="?attr/textAppearanceLabelMedium" />
 
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="@string/day_abbr_4"
-            android:textAppearance="?attr/textAppearanceLabelMedium" />
+            <TextView
+                android:id="@+id/day_abbr_3"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/day_abbr_3"
+                android:textAppearance="?attr/textAppearanceLabelMedium" />
 
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="@string/day_abbr_5"
-            android:textAppearance="?attr/textAppearanceLabelMedium" />
+            <TextView
+                android:id="@+id/day_abbr_4"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/day_abbr_4"
+                android:textAppearance="?attr/textAppearanceLabelMedium" />
 
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="@string/day_abbr_6"
-            android:textAppearance="?attr/textAppearanceLabelMedium" />
+            <TextView
+                android:id="@+id/day_abbr_5"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/day_abbr_5"
+                android:textAppearance="?attr/textAppearanceLabelMedium" />
 
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:maxLines="1"
-            android:text="@string/day_abbr_7"
-            android:textAppearance="?attr/textAppearanceLabelMedium" />
-    </LinearLayout>
+            <TextView
+                android:id="@+id/day_abbr_6"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/day_abbr_6"
+                android:textAppearance="?attr/textAppearanceLabelMedium" />
+
+            <TextView
+                android:id="@+id/day_abbr_7"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/day_abbr_7"
+                android:textAppearance="?attr/textAppearanceLabelMedium" />
+        </LinearLayout>
+    </FrameLayout>
 
     <View
         android:layout_width="match_parent"
@@ -108,21 +157,44 @@
         android:layout_weight="1">
 
         <!--
-            fillViewport se deja fuera a propósito: si el ScrollView estirara la
-            vista más allá de sus filas, la cuadrícula terminaría a media pantalla
-            y quedaría un hueco vacío debajo de la última hora.
+            Scroll horizontal: las columnas nunca se comprimen, así que si no
+            caben 7 columnas de weeklyColumnWidth la cuadrícula se desplaza. El
+            marginStart deja el hueco de la columna de horas, que se superpone
+            por encima (fuera de este scroll) y queda fija.
+
+            fillViewport se deja fuera del scroll vertical a propósito: si
+            estirara la vista más allá de sus filas, la cuadrícula terminaría a
+            media pantalla y quedaría un hueco vacío debajo de la última hora.
         -->
-        <ScrollView
-            android:id="@+id/scroll"
+        <HorizontalScrollView
+            android:id="@+id/hscroll"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:scrollbars="vertical">
+            android:layout_marginStart="@dimen/weekly_time_gutter"
+            android:scrollbars="none">
 
-            <com.example.mysched.ui.horarios.weekly.WeeklyScheduleView
-                android:id="@+id/grid"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-        </ScrollView>
+            <ScrollView
+                android:id="@+id/vscroll"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:scrollbars="vertical">
+
+                <com.example.mysched.ui.horarios.weekly.WeeklyScheduleView
+                    android:id="@+id/grid"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </ScrollView>
+        </HorizontalScrollView>
+
+        <!--
+            Columna de horas fija: mide la altura de todo el contenido y el
+            fragmento la traslada en vertical (translationY) siguiendo el scroll
+            del interior, igual que la cabecera sigue el horizontal.
+        -->
+        <com.example.mysched.ui.horarios.weekly.WeeklyHourGutterView
+            android:id="@+id/hours"
+            android:layout_width="@dimen/weekly_time_gutter"
+            android:layout_height="wrap_content" />
 
         <TextView
             android:id="@+id/empty"

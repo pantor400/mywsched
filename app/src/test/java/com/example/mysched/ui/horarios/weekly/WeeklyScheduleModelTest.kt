@@ -74,6 +74,21 @@ class WeeklyScheduleModelTest {
     }
 
     @Test
+    fun columnWidth_neverGoesBelowTheMinimum() {
+        // Pantalla estrecha (móvil real, 360dp): 7 columnas sin mínimo quedarían
+        // a ~43dp y los recuadros se verían delgados.
+        val width = weeklyColumnWidth(screenWidthPx = 720f, gutterPx = 112f, minColumnPx = 192f)
+        assertEquals(192f, width, 0.01f)
+    }
+
+    @Test
+    fun columnWidth_fillsTheScreenWhenThereIsRoom() {
+        // Pantalla ancha (tablet): sobra espacio y las columnas se reparten sin huecos.
+        val width = weeklyColumnWidth(screenWidthPx = 2560f, gutterPx = 112f, minColumnPx = 192f)
+        assertEquals((2560f - 112f) / DAYS_PER_WEEK, width, 0.01f)
+    }
+
+    @Test
     fun lanes_emptyDayHasNoPlacement() {
         assertEquals(emptyList<Any>(), weeklyLanes(emptyList()))
     }

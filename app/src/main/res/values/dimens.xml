@@ -10,4 +10,7 @@
 
     <!-- Columna izquierda de horas en la vista semanal. -->
     <dimen name="weekly_time_gutter">56dp</dimen>
+    <!-- Ancho mínimo de columna de día: por debajo los recuadros se ven
+         demasiado delgados y la cuadrícula se desplaza en horizontal. -->
+    <dimen name="weekly_column_min">112dp</dimen>
 </resources>

@@ -1,5 +1,7 @@
 package com.example.mysched.ui.home
 
+import android.annotation.SuppressLint
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -11,6 +13,8 @@ import com.example.mysched.databinding.ItemHomeMomentBinding
 import com.example.mysched.ui.common.renderTagsFitted
 import com.example.mysched.util.dayLabelRes
 import com.example.mysched.util.minToHHMM
+import com.google.android.material.color.MaterialColors
+import com.google.android.material.R as MaterialR
 
 /**
  * Lista de Home (pestaña **Hoy**). Cada fila es un momento del día con
@@ -28,6 +32,17 @@ class HomeMomentAdapter(
     private val onLongClick: (HomeRow, View) -> Unit,
 ) : ListAdapter<HomeRow, HomeMomentAdapter.VH>(DIFF) {
 
+    /** Color efectivo por id de actividad; lo fija el fragmento al cambiar prefs. */
+    var activityColors: Map<Long, Int> = emptyMap()
+
+    // Cambiar la paleta afecta a todas las filas y es raro (ajuste local),
+    // así que un repintado completo es suficiente.
+    @SuppressLint("NotifyDataSetChanged")
+    fun setColors(newColors: Map<Long, Int>) {
+        activityColors = newColors
+        notifyDataSetChanged()
+    }
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
         val binding = ItemHomeMomentBinding.inflate(
             LayoutInflater.from(parent.context), parent, false,
@@ -36,17 +51,27 @@ class HomeMomentAdapter(
     }
 
     override fun onBindViewHolder(holder: VH, position: Int) {
-        holder.bind(getItem(position), onClick, onLongClick)
+        holder.bind(getItem(position), activityColors, onClick, onLongClick)
     }
 
     class VH(val b: ItemHomeMomentBinding) : RecyclerView.ViewHolder(b.root) {
-        fun bind(row: HomeRow, onClick: (HomeRow) -> Unit, onLongClick: (HomeRow, View) -> Unit) {
+        fun bind(
+            row: HomeRow,
+            activityColors: Map<Long, Int>,
+            onClick: (HomeRow) -> Unit,
+            onLongClick: (HomeRow, View) -> Unit,
+        ) {
             val m = row.item.moment
             val a = row.item.activity
             val ctx = b.root.context
 
             // --- Encabezado ---
             b.activityName.text = a.name
+            val fallback = MaterialColors.getColor(
+                b.root, MaterialR.attr.colorPrimaryContainer,
+            )
+            b.colorDot.backgroundTintList =
+                ColorStateList.valueOf(activityColors[a.id] ?: fallback)
             // Hora comprimida: sin espacios alrededor del guión.
             val range = "${minToHHMM(m.startMin)}–${minToHHMM(m.endMin)}" +
                 if (m.crossesMidnight) "→" else ""

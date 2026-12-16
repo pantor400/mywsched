@@ -56,6 +56,33 @@
         app:chipSpacingHorizontal="4dp"
         app:singleLine="false" />
 
+    <!-- Color de la actividad: muestra el color efectivo (paleta o manual)
+         y abre el selector libre al pulsar el swatch. El dato es solo local. -->
+    <LinearLayout
+        android:id="@+id/color_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/color_section"
+            android:textAppearance="?attr/textAppearanceTitleSmall"
+            android:textColor="?android:attr/textColorSecondary" />
+
+        <View
+            android:id="@+id/color_swatch"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_color_swatch"
+            android:contentDescription="@string/content_desc_color"
+            android:foreground="?attr/selectableItemBackgroundBorderless" />
+    </LinearLayout>
+
     <TextView
         android:id="@+id/section_header"
         android:layout_width="match_parent"

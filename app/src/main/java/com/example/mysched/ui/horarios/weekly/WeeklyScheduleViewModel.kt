@@ -9,6 +9,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.mysched.MySchedApp
 import com.example.mysched.data.ScheduleRepository
 import com.example.mysched.data.entity.Schedule
+import com.example.mysched.data.entity.ScheduledActivity
 import com.example.mysched.data.projection.MomentWithActivity
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,6 +34,14 @@ class WeeklyScheduleViewModel(private val repo: ScheduleRepository) : ViewModel(
 
     val moments: StateFlow<List<MomentWithActivity>> = _scheduleId
         .flatMapLatest { id -> if (id == 0L) flowOf(emptyList()) else repo.momentsForSchedule(id) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * Actividades del horario: hacen falta para repartir los colores de la
+     * paleta por orden de creación, incluso las que no tienen momentos.
+     */
+    val activities: StateFlow<List<ScheduledActivity>> = _scheduleId
+        .flatMapLatest { id -> if (id == 0L) flowOf(emptyList()) else repo.activitiesFor(id) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun setSchedule(id: Long) {

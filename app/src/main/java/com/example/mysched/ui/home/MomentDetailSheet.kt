@@ -1,6 +1,7 @@
 package com.example.mysched.ui.home
 
 import android.content.res.Configuration
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -11,10 +12,13 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.fragment.findNavController
 import com.example.mysched.R
+import com.example.mysched.data.entity.ScheduledActivity
+import com.example.mysched.data.prefs.ColorPrefs
 import com.example.mysched.databinding.SheetMomentDetailBinding
 import com.example.mysched.ui.common.renderTags
 import com.example.mysched.ui.common.showCardMenu
 import com.example.mysched.ui.horarios.moments.EditMomentFragment
+import com.example.mysched.util.ColorPickerDialog
 import com.example.mysched.util.dayLabelRes
 import com.example.mysched.util.rangeLabel
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -22,6 +26,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.R as MaterialR
 import kotlinx.coroutines.launch
 
 /**
@@ -55,6 +60,9 @@ class MomentDetailSheet : BottomSheetDialogFragment() {
     /** Actividad del momento mostrado: la pide el menú al navegar al editor. */
     private var activityId: Long = 0L
 
+    /** Actividades del horario, para resolver el color efectivo del swatch. */
+    private var scheduleActivities: List<ScheduledActivity> = emptyList()
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -69,6 +77,32 @@ class MomentDetailSheet : BottomSheetDialogFragment() {
         val momentId = requireArguments().getLong(ARG_MOMENT_ID)
         viewLifecycleOwner.lifecycleScope.launch { populate(momentId) }
         binding.menuButton.setOnClickListener { anchor -> showMomentMenu(anchor, momentId) }
+        binding.colorSwatch.setOnClickListener {
+            ColorPickerDialog.show(
+                context = requireContext(),
+                initial = currentActivityColor(),
+                onAccept = { color ->
+                    ColorPrefs.setActivityColor(requireContext(), activityId, color)
+                    refreshSwatch()
+                },
+                onAuto = {
+                    ColorPrefs.setActivityColor(requireContext(), activityId, null)
+                    refreshSwatch()
+                },
+            )
+        }
+    }
+
+    /** Color efectivo de la actividad (manual o el de la paleta). */
+    private fun currentActivityColor(): Int =
+        ColorPrefs.effectiveColors(requireContext(), scheduleActivities)[activityId]
+            ?: MaterialColors.getColor(
+                binding.root, MaterialR.attr.colorPrimaryContainer,
+            )
+
+    private fun refreshSwatch() {
+        binding.colorSwatch.backgroundTintList =
+            ColorStateList.valueOf(currentActivityColor())
     }
 
     /** El mismo desplegable de las cards de Home: editar o borrar el momento. */
@@ -113,6 +147,8 @@ class MomentDetailSheet : BottomSheetDialogFragment() {
         val a = viewModel.findActivity(m.activityId) ?: return
         activityId = a.id
         val s = viewModel.findSchedule(a.scheduleId)
+        scheduleActivities = viewModel.activitiesOf(a.scheduleId)
+        refreshSwatch()
         val siblings = viewModel.momentsSnapshot(a.id)
         val inherited = (a.tags + (s?.tags ?: emptyList())).distinct()
 

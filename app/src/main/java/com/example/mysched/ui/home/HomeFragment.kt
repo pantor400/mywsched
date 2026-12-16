@@ -14,6 +14,8 @@ import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.mysched.R
 import com.example.mysched.data.entity.Moment
+import com.example.mysched.data.entity.ScheduledActivity
+import com.example.mysched.data.prefs.ColorPrefs
 import com.example.mysched.databinding.FragmentHomeBinding
 import com.example.mysched.ui.common.showCardMenu
 import com.example.mysched.ui.horarios.moments.EditMomentFragment
@@ -37,6 +39,9 @@ class HomeFragment : Fragment() {
     }
 
     private lateinit var adapter: HomeMomentAdapter
+
+    /** Última lista de actividades vista, para recalcular colores al cambiar prefs. */
+    private var lastActivities: List<ScheduledActivity> = emptyList()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -62,6 +67,17 @@ class HomeFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { viewModel.currentDay.collect { renderDay(it) } }
                 launch { viewModel.rows.collect { renderRows(it) } }
+                launch {
+                    viewModel.activities.collect { list ->
+                        lastActivities = list
+                        applyColors()
+                    }
+                }
+                launch {
+                    // Los colores viven solo en local: al cambiarlos en la hoja
+                    // de detalle hay que repintar los puntos.
+                    ColorPrefs.version.collect { applyColors() }
+                }
             }
         }
     }
@@ -125,6 +141,11 @@ class HomeFragment : Fragment() {
     private fun renderRows(rows: List<HomeRow>) {
         adapter.submitList(rows)
         binding.empty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
+    }
+
+    /** Recalcula el mapa de colores efectivo y lo pasa al adaptador. */
+    private fun applyColors() {
+        adapter.setColors(ColorPrefs.effectiveColors(requireContext(), lastActivities))
     }
 
     // ---------- bottom sheet ----------

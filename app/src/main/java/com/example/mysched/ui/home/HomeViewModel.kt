@@ -59,12 +59,20 @@ class HomeViewModel(private val repo: ScheduleRepository) : ViewModel() {
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /** Todas las actividades, para repartir la paleta de colores por orden de creación. */
+    val activities: StateFlow<List<ScheduledActivity>> = repo.allActivities
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     // Helpers para la bottom sheet: lectura puntual, sin reactive flow.
     suspend fun findMoment(id: Long): Moment? = repo.findMoment(id)
     suspend fun findActivity(id: Long): ScheduledActivity? = repo.findActivity(id)
     suspend fun findSchedule(id: Long): Schedule? = repo.findSchedule(id)
     suspend fun momentsSnapshot(activityId: Long): List<Moment> = repo.momentsSnapshot(activityId)
     suspend fun allSchedules(): List<Schedule> = repo.findSchedulesSnapshot()
+
+    /** Actividades de un horario, para repartir la paleta por orden de creación. */
+    suspend fun activitiesOf(scheduleId: Long): List<ScheduledActivity> =
+        repo.snapshotActivities().filter { it.scheduleId == scheduleId }
 
     fun deleteMoment(id: Long) = viewModelScope.launch { repo.deleteMoment(id) }
     fun deleteActivity(id: Long) = viewModelScope.launch { repo.deleteActivity(id) }

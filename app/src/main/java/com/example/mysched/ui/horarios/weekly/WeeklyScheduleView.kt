@@ -4,7 +4,6 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
@@ -16,8 +15,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import androidx.core.graphics.withClip
 import com.example.mysched.R
-import com.example.mysched.data.prefs.AppPrefs
-import com.example.mysched.util.minToHHMM
+import com.example.mysched.data.ColorPalettes
 import com.google.android.material.color.MaterialColors
 import com.google.android.material.R as MaterialR
 import kotlin.math.abs
@@ -27,12 +25,14 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * Cuadrícula semanal: cabecera de horas a la izquierda, 7 columnas de día y
- * un recuadro por momento con **solo el nombre de la actividad**.
+ * Cuadrícula semanal: 7 columnas de día con un recuadro por momento mostrando
+ * **solo el nombre de la actividad**. Las marcas de hora no se dibujan aquí:
+ * viven en [WeeklyHourGutterView], que queda fija al desplazarse en horizontal.
  *
  * Las horas mostradas salen de [weeklyHourRange] (la más baja y la última de
  * los datos). El alto total se mide según las filas para que el fragmento lo
- * meta en un ScrollView vertical; la anchura se reparte entre 7 columnas.
+ * meta en un scroll vertical; la anchura son `7 ×` [weeklyColumnWidth], y si
+ * desborda la pantalla el fragmento la envuelve en un scroll horizontal.
  *
  * Dos momentos del mismo día que se solapan en el tiempo no se pintan uno
  * encima del otro: se reparten el ancho de la columna en carriles.
@@ -42,7 +42,7 @@ import kotlin.math.min
  * asignar RectF/StaticLayout en [onDraw] genera basura en cada frame.
  *
  * Un toque sin arrastre sobre un bloque dispara [onBlockClick]; si el dedo se
- * mueve, el ScrollView padre intercepta y se lleva el scroll.
+ * mueve, el scroll padre intercepta y se lleva el gesto.
  */
 class WeeklyScheduleView @JvmOverloads constructor(
     context: Context,
@@ -56,9 +56,13 @@ class WeeklyScheduleView @JvmOverloads constructor(
     private val hourRange: WeeklyHourRange? get() = weeklyHourRange(blocks)
 
     private val density = resources.displayMetrics.density
-    private val gutterWidth = resources.getDimension(R.dimen.weekly_time_gutter)
-    private val hourHeight = HOUR_HEIGHT_DP * density
-    private val verticalPad = VERTICAL_PAD_DP * density
+    private val columnWidthPx = weeklyColumnWidth(
+        resources.displayMetrics.widthPixels.toFloat(),
+        resources.getDimension(R.dimen.weekly_time_gutter),
+        resources.getDimension(R.dimen.weekly_column_min),
+    )
+    private val hourHeight = WEEKLY_HOUR_HEIGHT_DP * density
+    private val verticalPad = WEEKLY_VERTICAL_PAD_DP * density
     private val blockGapX = 2f * density
     private val blockGapY = 1.5f * density
     private val blockRadius = 6f * density
@@ -75,20 +79,17 @@ class WeeklyScheduleView @JvmOverloads constructor(
         )
     }
 
-    private val hourLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = MaterialColors.getColor(
-            this@WeeklyScheduleView, MaterialR.attr.colorOnSurfaceVariant,
-        )
-        textSize = sp(9f)
-        typeface = Typeface.MONOSPACE
-        textAlign = Paint.Align.RIGHT
-    }
-
     private val blockPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = MaterialColors.getColor(
             this@WeeklyScheduleView, MaterialR.attr.colorPrimaryContainer,
         )
     }
+
+    /** Color de theme para los bloques cuya actividad aún no tiene color asignado. */
+    private val fallbackBlockColor = blockPaint.color
+
+    /** Color por id de actividad, resuelto fuera por el fragmento. */
+    private var activityColors: Map<Long, Int> = emptyMap()
 
     private val blockTextPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
         color = MaterialColors.getColor(
@@ -135,15 +136,29 @@ class WeeklyScheduleView @JvmOverloads constructor(
         invalidate()
     }
 
+    /** Repinta con el color efectivo de cada actividad; no toca la geometría. */
+    fun setActivityColors(colors: Map<Long, Int>) {
+        if (colors == activityColors) return
+        activityColors = colors
+        invalidate()
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val width = resolveSize(suggestedMinimumWidth, widthMeasureSpec)
+        val desiredWidth = ceil(columnWidthPx * DAYS_PER_WEEK).toInt()
         val range = hourRange
         val desiredHeight = if (range == null) {
             0
         } else {
             ceil(verticalPad * 2 + range.hourCount * hourHeight).toInt()
         }
-        setMeasuredDimension(width, resolveSize(desiredHeight, heightMeasureSpec))
+        // La altura se pide entera: dentro del scroll vertical el padre manda
+        // AT_MOST y recortar al viewport dejaría la cuadrícula sin desplazamiento.
+        val height = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.EXACTLY) {
+            MeasureSpec.getSize(heightMeasureSpec)
+        } else {
+            desiredHeight
+        }
+        setMeasuredDimension(resolveSize(desiredWidth, widthMeasureSpec), height)
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -159,42 +174,31 @@ class WeeklyScheduleView @JvmOverloads constructor(
         val gridTop = verticalPad
         val gridBottom = gridTop + range.hourCount * hourHeight
 
-        // Líneas horizontales (cada hora) y verticales (cada día).
+        // Líneas horizontales (cada hora) y verticales (cada día). La columna de
+        // horas queda fuera: las pinta WeeklyHourGutterView.
         for (i in 0..range.hourCount) {
             val y = gridTop + i * hourHeight
-            canvas.drawLine(gutterWidth, y, w, y, gridLinePaint)
+            canvas.drawLine(0f, y, w, y, gridLinePaint)
         }
         for (d in 0..DAYS_PER_WEEK) {
-            val x = gutterWidth + d * columnWidth(w)
+            val x = d * columnWidthPx
             canvas.drawLine(x, gridTop, x, gridBottom, gridLinePaint)
-        }
-
-        // Marcas de hora en la columna izquierda, centradas en su línea.
-        for (i in 0..range.hourCount) {
-            val minutes = (range.startHour + i) * 60
-            val y = gridTop + i * hourHeight
-            val baseline = y - (hourLabelPaint.ascent() + hourLabelPaint.descent()) / 2f
-            val clamped = baseline.coerceIn(
-                -hourLabelPaint.ascent(),
-                height - hourLabelPaint.descent(),
-            )
-            canvas.drawText(hourLabel(minutes), gutterWidth - 4f * density, clamped, hourLabelPaint)
         }
 
         // Recuadros: aquí solo se pinta, todo lo demás viene ya calculado.
         for (slot in slots) {
-            if (slot.block == null) continue
+            val block = slot.block ?: continue
+            val color = activityColors[block.activityId] ?: fallbackBlockColor
+            blockPaint.color = color
             canvas.drawRoundRect(slot.rect, blockRadius, blockRadius, blockPaint)
             val layout = slot.text ?: continue
+            blockTextPaint.color = ColorPalettes.readableTextColor(color)
             canvas.withClip(slot.rect) {
                 translate(slot.rect.left + textPad, slot.textTop)
                 layout.draw(this)
             }
         }
     }
-
-    /** Anchura de una columna de día para un ancho de vista dado. */
-    private fun columnWidth(viewWidth: Float): Float = (viewWidth - gutterWidth) / DAYS_PER_WEEK
 
     /**
      * Resuelve la posición de cada bloque. Los del mismo día se agrupan en
@@ -209,10 +213,9 @@ class WeeklyScheduleView @JvmOverloads constructor(
             slot.block = null
             slot.text = null
         }
-        val viewWidth = width
-        if (viewWidth == 0 || viewWidth.toFloat() <= gutterWidth) return
+        if (width == 0) return
 
-        val dayWidth = columnWidth(viewWidth.toFloat())
+        val dayWidth = columnWidthPx
         val gridTop = verticalPad
         val gridBottom = gridTop + range.hourCount * hourHeight
         var cursor = 0
@@ -259,7 +262,7 @@ class WeeklyScheduleView @JvmOverloads constructor(
         val lane = placed.lane
         val laneWidth = (dayWidth - 2f * blockGapX) / placed.laneCount
         val inset = if (placed.laneCount > 1) laneInset else 0f
-        val base = gutterWidth + (day - 1) * dayWidth + blockGapX
+        val base = (day - 1) * dayWidth + blockGapX
         val x1 = base + lane * laneWidth + inset
         val x2 = base + (lane + 1) * laneWidth - inset
 
@@ -368,18 +371,7 @@ class WeeklyScheduleView @JvmOverloads constructor(
         return null
     }
 
-    /** 24:00 no lo admite [minToHHMM] (coacciona la hora a 23); se formatea aparte. */
-    private fun hourLabel(minutes: Int): String {
-        if (minutes >= MINUTES_PER_DAY) {
-            return if (AppPrefs.use24h) "24:00" else "12:00 AM"
-        }
-        return minToHHMM(minutes)
-    }
-
     private companion object {
-        const val HOUR_HEIGHT_DP = 64f
-        const val VERTICAL_PAD_DP = 12f
-
         /** Por debajo de este número de caracteres por línea el nombre no se entiende. */
         const val MIN_CHARS_PER_LINE = 5f
     }

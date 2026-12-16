@@ -1,17 +1,35 @@
 package com.example.mysched.ui.horarios.weekly
 
+import kotlin.math.max
+
 /** Minutos que tiene un día completo (24:00). */
 const val MINUTES_PER_DAY = 24 * 60
 
 /** Columnas de la vista semanal: lunes (1) a domingo (7). */
 const val DAYS_PER_WEEK = 7
 
+/** Alto de una fila de hora y relleno vertical de la cuadrícula, en dp.
+ *  Compartidas por la cuadrícula y la columna de horas para que ambas encajen. */
+const val WEEKLY_HOUR_HEIGHT_DP = 64f
+const val WEEKLY_VERTICAL_PAD_DP = 12f
+
+/**
+ * Anchura de una columna de día. Nunca por debajo del mínimo, para que los
+ * recuadros no queden estrangulados en pantallas estrechas (entonces la
+ * cuadrícula se desplaza en horizontal); si sobra espacio se reparte, de modo
+ * que en pantallas anchas las columnas llenan el ancho sin huecos.
+ */
+fun weeklyColumnWidth(screenWidthPx: Float, gutterPx: Float, minColumnPx: Float): Float =
+    max(minColumnPx, (screenWidthPx - gutterPx) / DAYS_PER_WEEK)
+
 /**
  * Recuadro de la vista semanal: un momento ya resuelto con el nombre de su
  * actividad. [startMin]/[endMin] siguen el mismo convenio que `Moment`.
+ * [activityId] permite buscar el color de la actividad al pintar.
  */
 data class WeeklyBlock(
     val momentId: Long,
+    val activityId: Long = 0L,
     val activityName: String,
     val dayOfWeek: Int,
     val startMin: Int,

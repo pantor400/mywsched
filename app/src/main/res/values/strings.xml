@@ -192,4 +192,19 @@
         <item>@string/settings_import_mode_add</item>
         <item>@string/settings_import_mode_replace</item>
     </string-array>
+    <string name="content_desc_back">Volver</string>
+    <string name="content_desc_palette">Elegir paleta de colores</string>
+    <string name="content_desc_color">Cambiar el color de la actividad</string>
+    <string name="palette_title">Paleta de colores</string>
+    <string name="palette_pastel">Pastel</string>
+    <string name="palette_vivid">Vívido</string>
+    <string name="palette_earth">Tierra</string>
+    <string name="palette_cool">Frío</string>
+    <string name="color_section">Color de la actividad</string>
+    <string name="color_auto">Automático</string>
+    <string name="color_dialog_title">Color de la actividad</string>
+    <string name="color_picker_hue">Tono</string>
+    <string name="color_picker_sat">Saturación</string>
+    <string name="color_picker_brillo">Brillo</string>
+    <string name="action_accept">Aceptar</string>
 </resources>
