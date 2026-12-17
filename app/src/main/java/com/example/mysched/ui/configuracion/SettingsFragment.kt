@@ -17,6 +17,7 @@ import com.example.mysched.databinding.FragmentSettingsBinding
 import com.example.mysched.util.BackupManager
 import com.example.mysched.util.JsonDocuments
 import com.example.mysched.util.ScheduleShare
+import com.example.mysched.widget.WidgetUpdater
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.textfield.TextInputEditText
 import kotlinx.coroutines.Dispatchers
@@ -142,6 +143,10 @@ class SettingsFragment : Fragment() {
      * (MaterialAutoCompleteTextView) pero su filtrado interno ocultaba las
      * demás opciones una vez seleccionado un valor; el diálogo con
      * [setItems] muestra siempre las tres y no recorta el texto.
+     *
+     * Los widgets se repintan a mano: los colores salen de `values/` o
+     * `values-night/` según el tema, y un RemoteViews ya dibujado no sigue por
+     * sí solo al `AppCompatDelegate`.
      */
     private fun setupThemePicker() {
         updateThemeButton()
@@ -152,6 +157,7 @@ class SettingsFragment : Fragment() {
                     themeCodes.getOrNull(which)?.let {
                         AppPrefs.setTheme(requireContext(), it)
                         updateThemeButton()
+                        WidgetUpdater.refreshAll(requireContext())
                     }
                 }
                 .show()

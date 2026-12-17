@@ -36,9 +36,8 @@ object MomentNotifications {
     /** Patrón de vibración: 300 ms, pausa 200 ms, 300 ms, sin repetir. */
     private val VIBRATION_PATTERN = longArrayOf(0, 300, 200, 300)
 
-    /** Crea el canal de avisos (Android 8+). Idempotente. */
+    /** Crea el canal de avisos. Idempotente (minSdk 26: siempre hay canales). */
     fun createChannel(ctx: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = ctx.getSystemService(NotificationManager::class.java)
         manager.getNotificationChannel(LEGACY_CHANNEL_ID)?.let {
             manager.deleteNotificationChannel(LEGACY_CHANNEL_ID)
@@ -139,7 +138,7 @@ object MomentNotifications {
             addCategory(Intent.CATEGORY_LAUNCHER)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        // FLAG_IMMUTABLE existe desde API 23 y minSdk es 24: no hace falta
+        // FLAG_IMMUTABLE existe desde API 23 y minSdk es 26: no hace falta
         // comprobar la versión.
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         return PendingIntent.getActivity(ctx, 0, intent, flags)

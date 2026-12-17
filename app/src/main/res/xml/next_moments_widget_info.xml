@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  Ficha del widget pequeño (anterior · próxima · siguiente).
+  updatePeriodMillis = 0: el refresco por tiempo lo hace WorkManager cada
+  15 min (WidgetUpdater); el sistema solo garantiza intervalos >= 30 min.
+  targetCellWidth/Height y previewImage requieren API 31+ (el resto de
+  dispositivos muestra el icono de la app).
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="UnusedAttribute"
+    android:minWidth="110dp"
+    android:minHeight="120dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="120dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/widget_initial_layout"
+    android:description="@string/widget_next_description"
+    android:previewImage="@drawable/widget_preview_next"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  Ficha del widget semanal (matriz de 7 días). Mismas notas que
+  next_moments_widget_info.xml: el refresco lo lleva WorkManager.
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="UnusedAttribute"
+    android:minWidth="220dp"
+    android:minHeight="150dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="120dp"
+    android:maxResizeWidth="520dp"
+    android:maxResizeHeight="480dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="3"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/widget_initial_layout"
+    android:description="@string/widget_week_description"
+    android:previewImage="@drawable/widget_preview_week"
+    android:resizeMode="horizontal|vertical"
+    android:widgetCategory="home_screen" />

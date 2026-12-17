@@ -4,9 +4,11 @@ import android.app.Application
 import com.example.mysched.data.ScheduleDatabase
 import com.example.mysched.data.ScheduleRepository
 import com.example.mysched.data.prefs.AppPrefs
+import com.example.mysched.data.prefs.ColorPrefs
 import com.example.mysched.data.prefs.NotificationPrefs
 import com.example.mysched.notifications.MomentAlarmScheduler
 import com.example.mysched.notifications.MomentNotifications
+import com.example.mysched.widget.WidgetUpdater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -32,6 +34,7 @@ class MySchedApp : Application() {
         super.onCreate()
         AppPrefs.load(this)
         MomentNotifications.createChannel(this)
+        WidgetUpdater.ensurePeriodic(this)
         observeAndReschedule()
     }
 
@@ -41,11 +44,21 @@ class MySchedApp : Application() {
      * colector con [combine] evita reprogramaciones duplicadas. El proceso
      * puede morir en cualquier momento; las alarmas sobreviven hasta un
      * reinicio, que cubre [com.example.mysched.notifications.BootReceiver].
+     *
+     * Los colores entran en el mismo combine porque también pintan los widgets:
+     * cambiar la paleta debe repintarlos sin esperar al refresco de 15 min.
      */
     private fun observeAndReschedule() {
         appScope.launch {
-            combine(repository.allMoments, NotificationPrefs.version) { _, _ -> Unit }
-                .collect { MomentAlarmScheduler.rescheduleAll(this@MySchedApp) }
+            combine(
+                repository.allMoments,
+                NotificationPrefs.version,
+                ColorPrefs.version,
+            ) { _, _, _ -> Unit }
+                .collect {
+                    MomentAlarmScheduler.rescheduleAll(this@MySchedApp)
+                    WidgetUpdater.refreshAll(this@MySchedApp)
+                }
         }
     }
 

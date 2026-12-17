@@ -7,4 +7,16 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!--
+        Paleta de los widgets de la pantalla de inicio. Glance no resuelve
+        atributos de tema dentro del composable, así que se pintan colores
+        planos y el modo noche se cubre en values-night/colors.xml.
+    -->
+    <color name="widget_surface">#FFF7F4FC</color>
+    <color name="widget_title">#FF1D1B20</color>
+    <color name="widget_body">#FF1D1B20</color>
+    <color name="widget_dim">#FF49454F</color>
+    <color name="widget_accent">#FF6750A4</color>
+    <color name="widget_on_accent">#FFFFFFFF</color>
 </resources>

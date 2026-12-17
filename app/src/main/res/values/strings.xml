@@ -223,4 +223,21 @@
     <string name="notif_perm_help_message">mySched no puede mostrar los avisos porque el permiso de notificaciones está denegado y el sistema ya no pregunta. Actívalo en Ajustes → Aplicaciones → mySched → Notificaciones.</string>
     <string name="notif_battery_title">Avisos puntuales</string>
     <string name="notif_battery_message">Para que los avisos suenen a la hora aunque la app esté en segundo plano, mySched necesita no ser optimizado por la batería. En algunos teléfonos (HyperOS) conviene además activar «Inicio automático» en Ajustes → Aplicaciones → mySched.</string>
+
+    <!-- Widgets de la pantalla de inicio -->
+    <string name="widget_next_label">Lo que sigue</string>
+    <string name="widget_next_description">Actividad anterior, próxima y siguiente.</string>
+    <string name="widget_week_label">Semana completa</string>
+    <string name="widget_week_description">Los siete días con el color de cada actividad.</string>
+    <string name="widget_next_header">Lo que sigue</string>
+    <string name="widget_week_header">Horario semanal</string>
+    <string name="widget_empty" tools:ignore="Typos">Sin momentos todavía. Toca para abrir mySched.</string>
+    <string name="widget_now">Ahora</string>
+    <string name="widget_today">Hoy</string>
+    <string name="widget_tomorrow">Mañana</string>
+    <plurals name="widget_more">
+        <item quantity="one">+%d más</item>
+        <item quantity="other">+%d más</item>
+    </plurals>
+    <string name="widget_no_name">Sin nombre</string>
 </resources>

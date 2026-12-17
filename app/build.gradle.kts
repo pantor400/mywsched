@@ -11,7 +11,9 @@ android {
 
     defaultConfig {
         applicationId = "com.example.mysched"
-        minSdk = 24
+        // Glance (widgets) exige API 26; Android 7.x queda fuera (~1% de
+        // dispositivos en 2026) y el dispositivo de pruebas es API 36.
+        minSdk = 26
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
@@ -63,6 +65,9 @@ dependencies {
     implementation(libs.androidx.recyclerview)
     implementation(libs.androidx.constraintlayout)
     implementation(libs.material)
+    implementation(libs.androidx.glance)
+    implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.work.runtime.ktx)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

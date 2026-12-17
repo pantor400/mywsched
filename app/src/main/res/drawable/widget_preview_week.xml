@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Vista previa del widget semanal en el selector: matriz de 7 columnas con
+  chips de colores. Es solo imagen de muestra, no el layout real.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="150dp"
+    android:viewportWidth="240"
+    android:viewportHeight="180">
+
+    <path
+        android:fillColor="@color/widget_surface"
+        android:pathData="M8,0 L232,0 A8,8 0 0 1 240,8 L240,172 A8,8 0 0 1 232,180 L8,180 A8,8 0 0 1 0,172 L0,8 A8,8 0 0 1 8,0 Z" />
+
+    <!-- Título y cabeceras de los siete días -->
+    <path
+        android:fillColor="@color/widget_dim"
+        android:pathData="M10,12 h60 v7 h-60 z" />
+    <path
+        android:fillColor="@color/widget_body"
+        android:pathData="M10,32 h20 v5 h-20 z M42,32 h20 v5 h-20 z M74,32 h20 v5 h-20 z M106,32 h20 v5 h-20 z M138,32 h20 v5 h-20 z M170,32 h20 v5 h-20 z M202,32 h20 v5 h-20 z" />
+
+    <!-- Fila 1 -->
+    <path
+        android:fillColor="#FF6750A4"
+        android:pathData="M8,46 h24 v26 h-24 z" />
+    <path
+        android:fillColor="#FF03DAC5"
+        android:pathData="M72,46 h24 v26 h-24 z" />
+    <path
+        android:fillColor="#FFBB86FC"
+        android:pathData="M136,46 h24 v26 h-24 z" />
+    <path
+        android:fillColor="#FF018786"
+        android:pathData="M200,46 h24 v26 h-24 z" />
+
+    <!-- Fila 2 -->
+    <path
+        android:fillColor="#FF6200EE"
+        android:pathData="M8,80 h24 v26 h-24 z" />
+    <path
+        android:fillColor="#FF03DAC5"
+        android:pathData="M104,80 h24 v26 h-24 z" />
+    <path
+        android:fillColor="#FF3700B3"
+        android:pathData="M168,80 h24 v26 h-24 z" />
+
+    <!-- Fila 3 -->
+    <path
+        android:fillColor="#FFBB86FC"
+        android:pathData="M40,114 h24 v26 h-24 z" />
+    <path
+        android:fillColor="#FF018786"
+        android:pathData="M136,114 h24 v26 h-24 z" />
+
+    <!-- Indicador de «+N» ocultos -->
+    <path
+        android:fillColor="@color/widget_dim"
+        android:pathData="M10,150 h34 v6 h-34 z" />
+</vector>

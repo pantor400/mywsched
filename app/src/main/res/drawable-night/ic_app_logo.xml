@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Variante oscura del logo in-app para API 24-25 (sin adaptive-icon):
-    apila las capas _dark. En API 26+ rige drawable-night-v26/ic_app_logo.
+    Variante oscura del logo in-app (@drawable/ic_app_logo): mismo mecanismo
+    adaptativo con las capas _dark. Lo consumen las superficies internas
+    (notificaciones, cabeceras futuras) que quieran acompañar el tema del
+    sistema; el launcher no usa esta variante.
 -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/ic_launcher_background_dark" />
-    <item android:drawable="@drawable/ic_launcher_foreground_dark" />
-</layer-list>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background_dark" />
+    <foreground android:drawable="@drawable/ic_launcher_foreground_dark" />
+    <monochrome android:drawable="@drawable/ic_launcher_foreground_dark" />
+</adaptive-icon>

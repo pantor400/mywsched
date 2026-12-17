@@ -36,6 +36,18 @@ fun dayLabelRes(iso: Int): Int = when (iso) {
     else -> R.string.day_1
 }
 
+/** Recurso de string para el nombre abreviado (tres letras) de un día ISO. */
+fun dayAbbrRes(iso: Int): Int = when (iso) {
+    1 -> R.string.day_abbr_1
+    2 -> R.string.day_abbr_2
+    3 -> R.string.day_abbr_3
+    4 -> R.string.day_abbr_4
+    5 -> R.string.day_abbr_5
+    6 -> R.string.day_abbr_6
+    7 -> R.string.day_abbr_7
+    else -> R.string.day_abbr_1
+}
+
 /** Recurso de string para el nombre corto (una letra) de un día ISO. */
 fun dayShortRes(iso: Int): Int = when (iso) {
     1 -> R.string.day_short_1

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?><!-- Variante nocturna de la paleta de los widgets. -->
+<resources>
+    <color name="widget_surface">#FF1D1B20</color>
+    <color name="widget_title">#FFE6E1E5</color>
+    <color name="widget_body">#FFE6E1E5</color>
+    <color name="widget_dim">#FFCAC4D0</color>
+    <color name="widget_accent">#FFD0BCFF</color>
+    <color name="widget_on_accent">#FF2A2540</color>
+</resources>

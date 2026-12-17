@@ -118,12 +118,10 @@ class MainActivity : AppCompatActivity() {
                 val detailsIntent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
                     data = Uri.fromParts("package", packageName, null)
                 }
-                val settingsIntent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                        putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                    }
-                } else {
-                    detailsIntent
+                // minSdk 26: ACTION_APP_NOTIFICATION_SETTINGS siempre está
+                // disponible; se mantiene el fallback por ROMs que lo omiten.
+                val settingsIntent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
                 }
                 runCatching { startActivity(settingsIntent) }.onFailure {
                     startActivity(detailsIntent)
