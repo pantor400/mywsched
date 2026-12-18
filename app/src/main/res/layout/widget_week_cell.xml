@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  Vista reutilizable de la rejilla semanal: sirve de bloque (con el nombre y el
+  color de la actividad) y de hueco entre bloques (sin texto y transparente).
+  Su alto no está aquí: [WidgetRenderer] lo fija en píxeles con `setHeight`, que
+  es lo que hace que un bloque de dos horas mida el doble que uno de una.
+
+  Sin padding vertical a propósito —`setHeight` marca el alto del texto, y lo que
+  se suma encima desalinearía la columna con las horas—.
+
+  Los 7 sp parecen muy pequeños escritos aquí, pero el launcher infla el widget
+  con el tamaño de fuente del sistema (en este Redmi, x1.3) y a 8 sp salían cinco
+  letras por línea. [WidgetData.cellName] deja dos palabras de siete caracteres,
+  que caben en las dos líneas del bloque de una hora.
+-->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="SmallSp"
+    android:id="@+id/wk_cell"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:ellipsize="end"
+    android:gravity="center"
+    android:includeFontPadding="false"
+    android:maxLines="2"
+    android:paddingStart="1dp"
+    android:paddingEnd="1dp"
+    android:textSize="7sp" />

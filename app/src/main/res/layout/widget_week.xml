@@ -1,22 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-  Widget semanal con RemoteViews clásico: la misma rejilla que la vista de la
-  app, una fila por hora y siete columnas (Lun..Dom). La hora va en su propia
-  columna de la izquierda y la celda lleva solo el nombre de la actividad, con
-  su color de fondo.
+  Widget semanal con RemoteViews clásico: una columna por día y, dentro de cada
+  columna, un bloque por actividad cuyo alto es proporcional a su duración. La
+  hora va en su propia columna de la izquierda y marca las franjas.
 
-  Las filas no están en este XML: `WidgetRenderer.weekViews` monta una
-  `widget_week_row` por hora y la añade a `wk_body` con `RemoteViews.addView`,
-  porque el número de horas depende de los datos y RemoteViews no permite
-  generar ids. Un nivel de anidamiento es lo que ya usan las filas del widget
-  pequeño, que funciona en el launcher. Las columnas de días que el modelo recorta
-  se ocultan (`View.GONE`), así que las visibles se reparten su ancho.
+  Ni los bloques ni las etiquetas de hora están en este XML:
+  [WidgetRenderer.weekViews] los añade con `RemoteViews.addView` a `wk_gutter` y
+  a `wk_col1..7`, porque su número y su alto dependen de los datos y RemoteViews
+  no permite generar ids. Las columnas de los días que el modelo recorta se
+  ocultan (`View.GONE`), así que las visibles se reparten su ancho.
 
   Se infla en el proceso del launcher: solo vistas de la lista blanca
   (LinearLayout y TextView; `View` a secas no está), nada de `?attr/` y colores
   ya resueltos desde WidgetLoader.
 
-  `tools:ignore="SmallSp"`: siete columnas en ~310 dp dejas a ~36 dp; a 11 sp no
-  cabe ni el nombre de la actividad.
+  `tools:ignore="SmallSp"`: siete columnas en ~310 dp las dejan a ~36 dp; a 11 sp
+  no cabe ni el nombre de la actividad.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -38,9 +36,10 @@
         android:textStyle="bold" />
 
     <!--
-      Bloque que se centra cuando sobra espacio vertical: la fila de días y las
-      filas de horas van juntas, porque separarlas (días arriba y horas flotando
-      más abajo) deja las etiquetas de día sin su rejilla a la vista.
+      Bloque que se centra cuando sobra espacio vertical: la fila de días, la
+      rejilla y el pie van juntos, porque separarlos dejaría las etiquetas de día
+      sin su rejilla a la vista. Cuando no cabe, LinearLayout no sube de su borde
+      superior: se recorta por abajo y la primera hora sigue a la vista.
     -->
     <LinearLayout
         android:id="@+id/wk_center"
@@ -50,11 +49,11 @@
         android:gravity="center_vertical"
         android:orientation="vertical">
 
-        <!-- Cabecera de días, del mismo alto que una fila: el hueco de la columna de
-             horas va primero para que cada etiqueta caiga sobre su columna. -->
+        <!-- Cabecera de días: el hueco de la columna de horas va primero para que
+             cada etiqueta caiga sobre su columna. -->
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="@dimen/widget_week_row_height"
+            android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
@@ -69,6 +68,7 @@
                 android:id="@+id/d1"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="1dp"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:textColor="@color/widget_dim"
@@ -79,6 +79,7 @@
                 android:id="@+id/d2"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="1dp"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:textColor="@color/widget_dim"
@@ -89,6 +90,7 @@
                 android:id="@+id/d3"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="1dp"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:textColor="@color/widget_dim"
@@ -99,6 +101,7 @@
                 android:id="@+id/d4"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="1dp"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:textColor="@color/widget_dim"
@@ -109,6 +112,7 @@
                 android:id="@+id/d5"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="1dp"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:textColor="@color/widget_dim"
@@ -119,6 +123,7 @@
                 android:id="@+id/d6"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="1dp"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:textColor="@color/widget_dim"
@@ -129,6 +134,7 @@
                 android:id="@+id/d7"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginEnd="1dp"
                 android:layout_weight="1"
                 android:gravity="center"
                 android:textColor="@color/widget_dim"
@@ -137,15 +143,94 @@
         </LinearLayout>
 
         <!--
-          Contenedor vacío a propósito: aquí se añaden por hora las filas de
-          `widget_week_row`, y tras ellas el «+N horas más» (`widget_week_more`) o el
-          aviso de vacío (`widget_week_empty`). Mide lo que miden sus filas; el
-          espacio de sobra lo reparte `wk_center` por igual arriba y abajo. Cuando no
-          caben, LinearLayout no sube de su borde superior: se recortan por abajo y
-          la primera hora y los días siguen a la vista.
+          La rejilla: la columna de horas, vacía hasta que el renderer la llena, y
+          las siete columnas de día. Todas miden lo que miden sus bloques, que el
+          renderer calcula en píxeles sobre la misma escala de minutos.
+
+          `baselineAligned="false"`: aquí nada se alinea por línea base y el
+          launcher mide estas columnas en cada actualización.
+          Las columnas van como hijas directas de este layout, sin contenedor
+          intermedio con peso: dentro de un `LinearLayout` que ya tiene
+          `layout_weight`, siete hijos con peso serían pesos anidados (`NestedWeights`).
         -->
         <LinearLayout
-            android:id="@+id/wk_body"
+            android:id="@+id/wk_grid"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/wk_gutter"
+                android:layout_width="@dimen/widget_week_gutter"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <LinearLayout
+                android:id="@+id/wk_col1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="1dp"
+                android:layout_weight="1"
+                android:orientation="vertical" />
+
+            <LinearLayout
+                android:id="@+id/wk_col2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="1dp"
+                android:layout_weight="1"
+                android:orientation="vertical" />
+
+            <LinearLayout
+                android:id="@+id/wk_col3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="1dp"
+                android:layout_weight="1"
+                android:orientation="vertical" />
+
+            <LinearLayout
+                android:id="@+id/wk_col4"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="1dp"
+                android:layout_weight="1"
+                android:orientation="vertical" />
+
+            <LinearLayout
+                android:id="@+id/wk_col5"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="1dp"
+                android:layout_weight="1"
+                android:orientation="vertical" />
+
+            <LinearLayout
+                android:id="@+id/wk_col6"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="1dp"
+                android:layout_weight="1"
+                android:orientation="vertical" />
+
+            <LinearLayout
+                android:id="@+id/wk_col7"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="1dp"
+                android:layout_weight="1"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <!--
+          Pie vacío a propósito: aquí caen el «+N horas más» (`widget_week_more`)
+          y el aviso de horario sin momentos (`widget_week_empty`), añadidos tras la
+          rejilla para que formen bloque con ella y se centren juntos.
+        -->
+        <LinearLayout
+            android:id="@+id/wk_foot"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical" />

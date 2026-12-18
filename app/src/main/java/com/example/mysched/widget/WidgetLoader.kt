@@ -23,7 +23,7 @@ object WidgetLoader {
     /** Caracteres máximos del nombre en el widget pequeño. */
     private const val NEXT_TITLE_MAX = 26
 
-    /** Filas (horas) de la rejilla semanal. Es un tope de alto, no de datos: lo
+    /** Horas de la línea temporal semanal. Es un tope de alto, no de datos: lo
      *  que queda por encima se anuncia con «+N horas más». */
     private const val WEEK_MAX_HOURS = 10
 
@@ -62,8 +62,8 @@ object WidgetLoader {
     }
 
     /**
-     * Rejilla semanal de [scheduleId] (0 = todos los horarios). El título pasa a
-     * ser el nombre del horario elegido, para distinguir dos widgets colocados.
+     * Línea temporal de [scheduleId] (0 = todos los horarios). El título es el
+     * nombre del horario elegido, para distinguir dos widgets colocados.
      */
     suspend fun weekModel(context: Context, scheduleId: Long): WeekWidgetModel =
         withContext(Dispatchers.IO) {
@@ -74,35 +74,37 @@ object WidgetLoader {
             } else {
                 snap.moments.filter { snap.scheduleOf[it.activityId] == scheduleId }
             }
-            val grid = WidgetData.weekGrid(moments, WEEK_MAX_HOURS)
+            val range = WidgetData.weekRange(moments, WEEK_MAX_HOURS)
+            val days = WidgetData.weekDays(moments)
+            val startMin = range.startHour * 60
+            val endMin = range.endHour * 60
             val today = Moment.todayIsoDay()
-            val headers = grid.days.map {
+            val headers = days.map {
                 WeekHeaderCell(app.getString(dayAbbrRes(it)), isToday = it == today)
             }
-            val columns = grid.days.size
-            val rows = grid.hours.mapIndexed { index, hour ->
-                WeekHourRow(
-                    label = minToHHMM(hour * 60),
-                    cells = (0 until columns).map { position ->
-                        cellFor(app, grid.cells[index * columns + position], snap)
-                    },
-                )
+            val columns = days.map { day ->
+                WidgetData.weekSpans(moments, day, startMin, endMin)
+                    .map { span -> blockFor(app, span, snap) }
             }
             WeekWidgetModel(
                 header = scheduleName(app, scheduleId),
                 headers = headers,
-                rows = rows,
-                visibleDays = grid.days,
+                hourLabels = (range.startHour until range.endHour).map { minToHHMM(it * 60) },
+                columns = columns,
+                rangeStartMin = startMin,
+                rangeEndMin = endMin,
+                visibleDays = days,
                 scheduleId = scheduleId,
-                hidden = grid.hiddenHours,
-                moreText = if (grid.hiddenHours > 0) {
+                hidden = range.hiddenHours,
+                moreText = if (range.hiddenHours > 0) {
                     app.resources.getQuantityString(
-                        R.plurals.widget_more, grid.hiddenHours, grid.hiddenHours,
+                        R.plurals.widget_more, range.hiddenHours, range.hiddenHours,
                     )
                 } else {
                     ""
                 },
-                placeholder = if (rows.isEmpty()) app.getString(R.string.widget_empty) else null,
+                placeholder =
+                    if (range.isEmpty) app.getString(R.string.widget_empty) else null,
                 palette = palette(app),
             )
         }
@@ -165,20 +167,22 @@ object WidgetLoader {
     }
 
     /**
-     * Celda de una hora y día: si empiezan varias actividades a la vez se unen
-     * en el mismo texto, con el color de la primera. Cada nombre pasa por
-     * [WidgetData.cellName], que es el recorte pensado para ~8 caracteres por
-     * línea; `ellipsize` solo actúa si el conjunto entero no cabe.
+     * Bloque de un día: si varios momentos se solapan se unen en el mismo texto,
+     * con el color del primero. Cada nombre pasa por [WidgetData.cellName], que es
+     * el recorte pensado para ~8 caracteres por línea; `ellipsize` solo actúa si el
+     * conjunto entero no cabe.
      */
-    private fun cellFor(context: Context, starting: List<Moment>, snap: Snapshot): WeekGridCell? {
-        val first = starting.firstOrNull() ?: return null
-        return WeekGridCell(
-            text = starting.joinToString(" · ") { moment ->
+    private fun blockFor(context: Context, span: WidgetData.WeekSpan, snap: Snapshot): WeekBlockCell {
+        val first = span.moments.first()
+        return WeekBlockCell(
+            text = span.moments.joinToString(" · ") { moment ->
                 WidgetData.cellName(
                     snap.names[moment.activityId] ?: context.getString(R.string.widget_no_name),
                 )
             },
             colorArgb = snap.colors[first.activityId] ?: FALLBACK_COLOR,
+            startMin = span.startMin,
+            endMin = span.endMin,
         )
     }
 

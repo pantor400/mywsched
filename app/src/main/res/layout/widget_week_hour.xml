@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  Etiqueta de una franja horaria del widget semanal. Mide exactamente la franja
+  (widget_week_hour_height) y el texto va pegado arriba, sobre la línea de la hora
+  y no en medio de la banda: así coincide con el borde superior del bloque que
+  empieza a esa hora, igual que la columna fija de la vista de la app.
+
+  Se infla en el proceso del launcher: colores de `values/`, nunca `?attr/`.
+
+  `RtlSymmetry`: solo se separa por el borde de cierre, para no pegar la etiqueta a
+  la primera columna de día; dar `paddingStart` recortaría la hora en los 38 dp de la
+  columna, que es justo donde `gravity="end"` la pega a ese borde.
+-->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="SmallSp,RtlSymmetry"
+    android:id="@+id/wk_hour"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/widget_week_hour_height"
+    android:gravity="end|top"
+    android:includeFontPadding="false"
+    android:paddingEnd="3dp"
+    android:textColor="@color/widget_dim"
+    android:textSize="8sp"
+    android:typeface="monospace" />

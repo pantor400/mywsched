@@ -45,26 +45,37 @@ data class NextWidgetModel(
     val palette: WidgetPalette,
 )
 
-/** Celda de la rejilla: nombres sobre el color de su actividad; `null` = hueco. */
-data class WeekGridCell(val text: String, val colorArgb: Int)
-
-/** Fila de la rejilla: la hora de su columna izquierda y sus siete celdas. */
-data class WeekHourRow(val label: String, val cells: List<WeekGridCell?>)
+/** Bloque de la rejilla: texto y color, y los minutos del día que ocupa. */
+data class WeekBlockCell(
+    val text: String,
+    val colorArgb: Int,
+    val startMin: Int,
+    val endMin: Int,
+)
 
 /** Cabecera de una columna de la matriz. */
 data class WeekHeaderCell(val label: String, val isToday: Boolean)
 
-/** Estado completo del widget semanal: una fila por hora, siete columnas por día. */
+/**
+ * Estado completo del widget semanal: una columna por día con sus bloques a
+ * escala. [rangeStartMin] y [rangeEndMin] son las dos puntas de la línea
+ * temporal: sobre ellas traduce [WidgetRenderer] los minutos a píxeles, así que
+ * columnas y etiquetas de hora encajan sin acumular redondeos.
+ */
 data class WeekWidgetModel(
     val header: String,
     val headers: List<WeekHeaderCell>,
-    /** Filas en orden horario; vacía si el horario no tiene momentos. */
-    val rows: List<WeekHourRow>,
+    /** Etiquetas de la columna de horas, una por franja del rango. */
+    val hourLabels: List<String>,
+    /** Columnas en el mismo orden que [visibleDays]; la posición, no el día. */
+    val columns: List<List<WeekBlockCell>>,
+    val rangeStartMin: Int,
+    val rangeEndMin: Int,
     /** Días ISO con columna (1..7): se recortan los extremos sin momentos. */
     val visibleDays: List<Int>,
     /** Horario elegido al colocar el widget; 0 = todos. */
     val scheduleId: Long,
-    /** Horas ocultadas por el tope de filas (0 si no se ocultó nada). */
+    /** Horas ocultadas por el tope de alto (0 si no se ocultó nada). */
     val hidden: Int,
     /** «+3 horas» ya formateado; vacío si [hidden] es 0. */
     val moreText: String,

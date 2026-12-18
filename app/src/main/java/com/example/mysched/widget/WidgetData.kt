@@ -190,38 +190,41 @@ object WidgetData {
     }
 
     /**
-     * Rejilla del widget semanal, con la misma estructura que la vista de la
-     * app ([com.example.mysched.ui.horarios.weekly.WeeklyScheduleView]): una
-     * fila por hora y una columna por día (ISO 1=Lun..7=Dom). Cada celda lleva
-     * los momentos que **empiezan** en esa hora y día; la hora va en su propia
-     * columna, así que la celda solo necesita el nombre.
+     * Línea temporal del widget semanal, con la misma estructura que la vista de
+     * la app ([com.example.mysched.ui.horarios.weekly.WeeklyScheduleView]): una
+     * columna por día (ISO 1=Lun..7=Dom) y, dentro de ella, un bloque por
+     * actividad cuyo alto es **proporcional a su duración**. La columna de horas
+     * marca las franjas, así que un bloque de dos horas mide el doble que uno de
+     * una.
      *
-     * [hours] y [days] vienen recortados por los extremos: la primera y la
-     * última fila siempre tienen un inicio, y lo mismo la primera y la última
-     * columna, de modo que el widget no desperdicia sitio en franjas vacías.
-     * Los huecos del medio sí se quedan: son los que dan a la rejilla su
-     * correspondencia hora/día.
+     * [weekRange] recorta los extremos vacíos y [weekDays] las columnas que no
+     * tienen nada; los huecos del medio sí se quedan, que son los que dan a la
+     * rejilla su correspondencia hora/día.
      */
-    data class WeekGrid(
-        /** Horas de las filas mostradas (inicio incluido, fin excluido). */
-        val hours: List<Int>,
-        /** Días ISO de las columnas mostradas, de menos a más. */
-        val days: List<Int>,
-        /** Fila-major: índice = fila * [days] + posición del día en [days]. */
-        val cells: List<List<Moment>>,
-        /** Horas recortadas por el tope de filas (0 si cabe todo). */
+    data class WeekRange(
+        /** Hora de la primera franja pintada (inclusive). */
+        val startHour: Int,
+        /** Hora tras la última franja pintada (exclusiva). */
+        val endHour: Int,
+        /** Horas recortadas por el tope de alto (0 si cabe todo). */
         val hiddenHours: Int,
-    )
+    ) {
+        val isEmpty: Boolean get() = endHour <= startHour
+    }
 
     /**
-     * Horas entre el primer inicio y el último: de la hora en que algo empieza
-     * por primera vez a la hora en que algo empieza por última. Una actividad
-     * que se prolonga más allá no añade filas vacías.
+     * Franja que hay que pintar: desde la hora del primer inicio hasta la hora
+     * que cubre el último fin. Redondea hacia arriba al cerrar, para que ningún
+     * bloque quede cortado por abajo.
      */
-    fun weekHours(moments: List<Moment>): List<Int> {
-        val starts = moments.map { (it.startMin.coerceIn(0, MINUTES_PER_DAY - 1)) / 60 }
-        if (starts.isEmpty()) return emptyList()
-        return (starts.min()..starts.max()).toList()
+    fun weekRange(moments: List<Moment>, maxHours: Int): WeekRange {
+        if (moments.isEmpty()) return WeekRange(0, 0, 0)
+        val startHour = moments.minOf { it.startMin.coerceIn(0, MINUTES_PER_DAY - 1) } / 60
+        val lastEnd = moments.maxOf { it.endOfDayMin() }
+        val full = ((lastEnd + 59) / 60).coerceAtMost(MINUTES_PER_DAY / 60)
+            .coerceAtLeast(startHour + 1)
+        val shown = (full - startHour).coerceAtMost(maxHours.coerceAtLeast(0))
+        return WeekRange(startHour, startHour + shown, full - startHour - shown)
     }
 
     /** Días entre el primero y el último con momentos; los días sueltos del
@@ -232,19 +235,56 @@ object WidgetData {
         return (days.min()..days.max()).toList()
     }
 
-    /** [weekHours] recortado a [maxRows] filas, con las celdas resueltas. */
-    fun weekGrid(moments: List<Moment>, maxRows: Int): WeekGrid {
-        val hours = weekHours(moments)
-        val days = weekDays(moments)
-        val shown = hours.take(maxRows.coerceAtLeast(0))
-        val cells = ArrayList<List<Moment>>(shown.size * days.size)
-        for (hour in shown) {
-            for (day in days) {
-                cells += moments
-                    .filter { it.dayOfWeek == day && it.startMin / 60 == hour }
-                    .sortedWith(compareBy({ it.startMin }, { it.id }))
+    /** Tramo de una columna: minutos [startMin, endMin) y los momentos que lo
+     *  forman (varios cuando se solapan y se unen en un solo bloque). */
+    data class WeekSpan(val startMin: Int, val endMin: Int, val moments: List<Moment>)
+
+    /**
+     * Bloques del día [day] dentro de la franja pintada, ordenados por hora.
+     * Los momentos que se solapan se fusionan en un solo tramo —en una columna de
+     * ~50 dp dos carriles no se pueden leer—; los que solo se tocan quedan
+     * separados, que es lo que se ve en la app. Un tramo que sobresale de la
+     * franja se recorta a ella.
+     */
+    fun weekSpans(moments: List<Moment>, day: Int, fromMin: Int, toMin: Int): List<WeekSpan> {
+        val clipped = moments.filter { it.dayOfWeek == day }
+            .mapNotNull { moment ->
+                val start = moment.startMin.coerceIn(0, MINUTES_PER_DAY - 1).coerceAtLeast(fromMin)
+                val end = moment.endOfDayMin().coerceAtMost(toMin)
+                if (end <= start) null else Triple(moment, start, end)
             }
+            .sortedWith(compareBy({ it.second }, { it.third }, { it.first.id }))
+        if (clipped.isEmpty()) return emptyList()
+
+        val out = ArrayList<WeekSpan>()
+        val group = ArrayList<Moment>()
+        var start = 0
+        var end = 0
+        for ((moment, from, until) in clipped) {
+            if (group.isEmpty()) {
+                start = from
+                end = until
+            } else if (from >= end) {
+                out += WeekSpan(start, end, group.toList())
+                group.clear()
+                start = from
+                end = until
+            } else if (until > end) {
+                end = until
+            }
+            group += moment
         }
-        return WeekGrid(shown, days, cells, hours.size - shown.size)
+        if (group.isNotEmpty()) out += WeekSpan(start, end, group.toList())
+        return out
+    }
+
+    /**
+     * Minuto del fin dentro del día de inicio. Un momento que cruza medianoche
+     * (`endMin <= startMin`) se corta a las 24:00: la rejilla no tiene una fila
+     * siguiente donde continuarlo, igual que en la vista de la app.
+     */
+    private fun Moment.endOfDayMin(): Int {
+        val start = startMin.coerceIn(0, MINUTES_PER_DAY - 1)
+        return if (endMin <= start) MINUTES_PER_DAY else endMin.coerceAtMost(MINUTES_PER_DAY)
     }
 }

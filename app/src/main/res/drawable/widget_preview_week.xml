@@ -1,7 +1,8 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
-  Vista previa del widget semanal en el selector: la misma rejilla que se pinta
-  (columna de horas a la izquierda, siete columnas de día, título centrado).
+<?xml version="1.0" encoding="utf-8"?><!--
+  Vista previa del widget semanal en el selector: la misma línea temporal que se
+  pinta (columna de horas a la izquierda y siete columnas de día cuyos bloques miden
+  según su duración: los de una hora miden 26, los de dos 52 y los de hora y media 39).
+  Título, cabeceras y marca de «+N horas más» completan el esquema.
   Es solo imagen de muestra, no el layout real.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
@@ -22,50 +23,50 @@
         android:fillColor="@color/widget_body"
         android:pathData="M34,28 h20 v5 h-20 z M62,28 h20 v5 h-20 z M90,28 h20 v5 h-20 z M118,28 h20 v5 h-20 z M146,28 h20 v5 h-20 z M174,28 h20 v5 h-20 z M202,28 h20 v5 h-20 z" />
 
-    <!-- Fila 1: su hora y las celdas con actividad -->
+    <!-- Franjas: la marca de la hora cae en el borde superior de su banda, que es
+         donde empieza un bloque de esa hora -->
     <path
         android:fillColor="@color/widget_dim"
-        android:pathData="M10,46 h18 v5 h-18 z" />
+        android:pathData="M10,38 h18 v5 h-18 z M10,64 h18 v5 h-18 z M10,90 h18 v5 h-18 z M10,116 h18 v5 h-18 z" />
+
     <path
         android:fillColor="#FF6750A4"
-        android:pathData="M34,42 h27 v26 h-27 z" />
-    <path
-        android:fillColor="#FF03DAC5"
-        android:pathData="M90,42 h27 v26 h-27 z" />
-    <path
-        android:fillColor="#FFBB86FC"
-        android:pathData="M146,42 h27 v26 h-27 z" />
+        android:pathData="M34,40 h27 v26 h-27 z" />
     <path
         android:fillColor="#FF018786"
-        android:pathData="M202,42 h27 v26 h-27 z" />
-
-    <!-- Fila 2 -->
-    <path
-        android:fillColor="@color/widget_dim"
-        android:pathData="M10,78 h18 v5 h-18 z" />
+        android:pathData="M90,40 h27 v39 h-27 z" />
     <path
         android:fillColor="#FF6200EE"
-        android:pathData="M34,74 h27 v26 h-27 z" />
-    <path
-        android:fillColor="#FF03DAC5"
-        android:pathData="M118,74 h27 v26 h-27 z" />
-    <path
-        android:fillColor="#FF3700B3"
-        android:pathData="M174,74 h27 v26 h-27 z" />
-
-    <!-- Fila 3 -->
-    <path
-        android:fillColor="@color/widget_dim"
-        android:pathData="M10,110 h18 v5 h-18 z" />
+        android:pathData="M146,40 h27 v52 h-27 z" />
     <path
         android:fillColor="#FFBB86FC"
-        android:pathData="M62,106 h27 v26 h-27 z" />
+        android:pathData="M202,40 h27 v26 h-27 z" />
+
+    <path
+        android:fillColor="#FF03DAC5"
+        android:pathData="M34,74 h27 v26 h-27 z" />
+    <path
+        android:fillColor="#FF3700B3"
+        android:pathData="M62,66 h27 v52 h-27 z" />
+    <path
+        android:fillColor="#FF6750A4"
+        android:pathData="M174,92 h27 v26 h-27 z" />
+    <path
+        android:fillColor="#FF03DAC5"
+        android:pathData="M202,74 h27 v39 h-27 z" />
+
+    <path
+        android:fillColor="#FFBB86FC"
+        android:pathData="M118,94 h27 v50 h-27 z" />
     <path
         android:fillColor="#FF018786"
-        android:pathData="M146,106 h27 v26 h-27 z" />
+        android:pathData="M34,118 h27 v26 h-27 z" />
+    <path
+        android:fillColor="#FF6200EE"
+        android:pathData="M146,118 h27 v26 h-27 z" />
 
     <!-- Indicador de «+N horas más» recortadas, centrado -->
     <path
         android:fillColor="@color/widget_accent"
-        android:pathData="M103,146 h34 v6 h-34 z" />
+        android:pathData="M103,158 h34 v6 h-34 z" />
 </vector>

@@ -33,8 +33,12 @@ object WidgetRenderer {
         R.id.d1, R.id.d2, R.id.d3, R.id.d4, R.id.d5, R.id.d6, R.id.d7,
     )
 
-    // Las siete celdas de una fila (widget_week_row), de lunes a domingo.
-    private val ROW_CELLS = intArrayOf(R.id.c1, R.id.c2, R.id.c3, R.id.c4, R.id.c5, R.id.c6, R.id.c7)
+    // Las siete columnas de día (widget_week); se usan por posición, no por día:
+    // el modelo ya recorta los extremos y sus cabeceras van en el mismo orden.
+    private val WEEK_COLS = intArrayOf(
+        R.id.wk_col1, R.id.wk_col2, R.id.wk_col3, R.id.wk_col4,
+        R.id.wk_col5, R.id.wk_col6, R.id.wk_col7,
+    )
 
     /** Las tres filas: anterior, próxima (resaltada) y siguiente. */
     fun nextViews(context: Context, model: NextWidgetModel): RemoteViews {
@@ -84,77 +88,135 @@ object WidgetRenderer {
     }
 
     /**
-     * La rejilla semanal: cabecera de días y una fila por hora añadida a
-     * `wk_body`. Como RemoteViews no puede inventar ids, cada fila se construye
-     * con su propio [RemoteViews] sobre `widget_week_row`.
+     * La línea temporal semanal: una etiqueta por franja horaria añadida a
+     * `wk_gutter` y, en cada columna de día, huecos y bloques añadidos a `wk_colN`
+     * con el alto en píxeles que corresponde a su duración.
      *
-     * `removeAllViews` antes de añadir es obligatorio: al cambiar el tamaño el
-     * launcher re-aplica estas acciones sobre la vista que ya está en pantalla
-     * en vez de reinflarla, y sin limpiarlas las filas se iban acumulando (se
-     * repetían las horas).
+     * `removeAllViews` antes de añadir es obligatorio en cada contenedor: al
+     * cambiar el tamaño el launcher re-aplica estas acciones sobre la vista que ya
+     * está en pantalla en vez de reinflarla, y sin limpiarlas se repetían las horas.
      *
-     * Se ocultan las columnas de los días recortados en los extremos
-     * ([WeekWidgetModel.visibleDays]); a diferencia de las celdas vacías del
-     * medio, ahí sí conviene que el peso se reparta: quedan columnas más anchas.
+     * Se ocultan las columnas sobrantes ([WeekWidgetModel.visibleDays]); a
+     * diferencia de los huecos del medio, ahí sí conviene que el peso se reparta:
+     * quedan columnas más anchas.
      */
     fun weekViews(context: Context, model: WeekWidgetModel): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_week)
         views.setTextViewText(R.id.wk_header, model.header)
-        views.removeAllViews(R.id.wk_body)
         views.setOnClickPendingIntent(
             R.id.wk_root,
             openAppPendingIntent(context, REQUEST_WEEK, WidgetLaunch.weekBundle(model.scheduleId)),
         )
+        views.removeAllViews(R.id.wk_gutter)
+        views.removeAllViews(R.id.wk_foot)
+        WEEK_COLS.forEach { views.removeAllViews(it) }
 
-        val visible = model.visibleDays.toSet()
-        model.headers.forEachIndexed { index, header ->
-            val day = model.visibleDays.getOrNull(index) ?: return@forEachIndexed
-            if (day !in 1..WEEK_DAYS.size) return@forEachIndexed
-            views.setTextViewText(WEEK_DAYS[day - 1], header.label)
+        model.headers.forEachIndexed { position, header ->
+            if (position >= WEEK_DAYS.size) return@forEachIndexed
+            val id = WEEK_DAYS[position]
+            views.setTextViewText(id, header.label)
             views.setTextColor(
-                WEEK_DAYS[day - 1],
+                id,
                 if (header.isToday) model.palette.accent else model.palette.dim,
             )
         }
-        for (day in 1..WEEK_DAYS.size) {
-            if (day !in visible) views.setViewVisibility(WEEK_DAYS[day - 1], View.GONE)
+        for (position in model.headers.size until WEEK_DAYS.size) {
+            views.setViewVisibility(WEEK_DAYS[position], View.GONE)
+            views.setViewVisibility(WEEK_COLS[position], View.GONE)
         }
 
-        for (row in model.rows) {
-            val rowViews = RemoteViews(context.packageName, R.layout.widget_week_row)
-            rowViews.setTextViewText(R.id.wk_hour, row.label)
-            model.visibleDays.forEachIndexed { index, day ->
-                if (day !in 1..ROW_CELLS.size) return@forEachIndexed
-                val id = ROW_CELLS[day - 1]
-                val cell = row.cells.getOrNull(index)
-                rowViews.setTextViewText(id, cell?.text.orEmpty())
-                rowViews.setInt(id, "setBackgroundColor", cell?.colorArgb ?: TRANSPARENT)
-                rowViews.setTextColor(
-                    id,
-                    cell?.let { WidgetData.contrastOn(it.colorArgb) } ?: TRANSPARENT,
-                )
-            }
-            for (day in 1..ROW_CELLS.size) {
-                if (day !in visible) rowViews.setViewVisibility(ROW_CELLS[day - 1], View.GONE)
-            }
-            views.addView(R.id.wk_body, rowViews)
+        val hourPx = context.resources.getDimensionPixelSize(R.dimen.widget_week_hour_height)
+        model.hourLabels.forEach { label ->
+            val hour = RemoteViews(context.packageName, R.layout.widget_week_hour)
+            hour.setTextViewText(R.id.wk_hour, label)
+            views.addView(R.id.wk_gutter, hour)
         }
 
-        // El «+N horas más» y el aviso de vacío van también dentro de wk_body:
-        // como hijos del contenedor con peso se centran con las filas en vez de
-        // quedarse pegados al borde inferior.
+        // Minutos a píxeles sobre una sola escala: cada posición se redondea contra
+        // el inicio de la franja, nunca acumulando las anteriores, para que la
+        // columna no se despegue de las horas aunque los bloques sean de 90 minutos.
+        //
+        // El bloque se dibuja [gapPx] más corto que su tramo para que se lea separado
+        // del de abajo, y esa diferencia se devuelve a la columna con un hueco: así el
+        // siguiente bloque vuelve a caer sobre su hora en vez de irse subiendo bloque a
+        // bloque (sin ese hueco de compensación, con seis bloques la cola de la tarde
+        // llegaba 24 px antes que la columna de horas).
+        val totalMinutes = model.rangeEndMin - model.rangeStartMin
+        val totalPx = model.hourLabels.size * hourPx
+        val gapPx = (2 * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
+        model.columns.forEachIndexed { position, blocks ->
+            if (position >= WEEK_COLS.size) return@forEachIndexed
+            val column = WEEK_COLS[position]
+            var cursor = 0
+            blocks.forEach { block ->
+                val top = minuteToPx(block.startMin - model.rangeStartMin, totalMinutes, totalPx)
+                val bottom = minuteToPx(block.endMin - model.rangeStartMin, totalMinutes, totalPx)
+                if (top > cursor) views.addView(column, slotViews(context, top - cursor))
+                if (bottom > top) {
+                    val height = (bottom - top - gapPx).coerceAtLeast(1)
+                    val lines = if (height >= hourPx * 3 / 4) 2 else 1
+                    views.addView(column, blockViews(context, block, height, lines))
+                    cursor = top + height
+                    if (bottom > cursor) views.addView(column, slotViews(context, bottom - cursor))
+                }
+                cursor = bottom
+            }
+            if (totalPx > cursor) views.addView(column, slotViews(context, totalPx - cursor))
+        }
+
+        // El «+N horas más» y el aviso de vacío van también dentro del bloque
+        // centrado: así se centran con la rejilla en vez de quedarse pegados al
+        // borde inferior.
         if (model.hidden > 0) {
             val moreViews = RemoteViews(context.packageName, R.layout.widget_week_more)
             moreViews.setTextViewText(R.id.wk_more, model.moreText)
-            views.addView(R.id.wk_body, moreViews)
+            views.addView(R.id.wk_foot, moreViews)
         }
         model.placeholder?.let { text ->
             val emptyViews = RemoteViews(context.packageName, R.layout.widget_week_empty)
             emptyViews.setTextViewText(R.id.wk_empty, text)
-            views.addView(R.id.wk_body, emptyViews)
+            views.addView(R.id.wk_foot, emptyViews)
         }
         return views
     }
+
+    /** Proporción de [minutes] sobre la franja pintada, en píxeles. */
+    private fun minuteToPx(minutes: Int, totalMinutes: Int, totalPx: Int): Int =
+        if (totalMinutes <= 0) 0 else (minutes.toLong() * totalPx / totalMinutes).toInt()
+
+    /** Bloque de una actividad: su nombre sobre su color, a la altura de su duración. */
+    private fun blockViews(
+        context: Context,
+        cell: WeekBlockCell,
+        heightPx: Int,
+        lines: Int,
+    ): RemoteViews {
+        val views = cellViews(context, heightPx)
+        views.setTextViewText(R.id.wk_cell, cell.text)
+        views.setInt(R.id.wk_cell, "setBackgroundColor", cell.colorArgb)
+        views.setTextColor(R.id.wk_cell, WidgetData.contrastOn(cell.colorArgb))
+        views.setInt(R.id.wk_cell, "setMaxLines", lines)
+        return views
+    }
+
+    /** Hueco entre bloques: mismo alto variable, sin color ni texto. */
+    private fun slotViews(context: Context, heightPx: Int): RemoteViews {
+        val views = cellViews(context, heightPx)
+        views.setInt(R.id.wk_cell, "setBackgroundColor", TRANSPARENT)
+        return views
+    }
+
+    /**
+     * `setHeight` en píxeles: [android.widget.TextView] lo expone anotado como
+     * `@RemotableViewMethod` desde API 1, así que se puede dar un alto exacto a una
+     * vista añadida por `addView` sin depender de las APIs de layout params de la
+     * 31. El layout del `TextView` es `wrap_content` a propósito: un alto fijo en el
+     * XML ganaría sobre el método.
+     */
+    private fun cellViews(context: Context, heightPx: Int): RemoteViews =
+        RemoteViews(context.packageName, R.layout.widget_week_cell).apply {
+            setInt(R.id.wk_cell, "setHeight", heightPx)
+        }
 
     /**
      * [Intent] explícito a [MainActivity] con las extras de [WidgetLaunch].

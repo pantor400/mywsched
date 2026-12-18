@@ -173,21 +173,42 @@ class WidgetDataTest {
     }
 
     @Test
-    fun `weekHours spans from the first start hour to the last one`() {
+    fun `weekRange spans the hours that cover every moment`() {
         val moments = listOf(
             moment(1, 3, hm(14), hm(15, 30)),
             moment(2, 1, hm(9), hm(10)),
             moment(3, 5, hm(9, 20), hm(11)),
         )
-        // La última fila es la 14, que es la hora en que algo empieza por última
-        // vez; que 15:30 sea el fin no añade una fila vacía.
-        assertEquals((9..14).toList(), WidgetData.weekHours(moments))
-        assertEquals(emptyList<Int>(), WidgetData.weekHours(emptyList()))
+        // Empieza en la hora del primer inicio (9) y cierra en la hora que cubre
+        // el último fin (15:30 -> 16), redondeando hacia arriba para que ningún
+        // bloque quede cortado por abajo.
+        assertEquals(WidgetData.WeekRange(9, 16, 0), WidgetData.weekRange(moments, maxHours = 10))
     }
 
     @Test
-    fun `weekHours keeps a single row for a moment that ends on the hour`() {
-        assertEquals(listOf(9), WidgetData.weekHours(listOf(moment(1, 1, hm(9), hm(10)))))
+    fun `weekRange keeps a single hour for a moment that ends on the hour`() {
+        // 10:00 es el fin, no hace falta una franja más debajo.
+        val moments = listOf(moment(1, 1, hm(9), hm(10)))
+        assertEquals(WidgetData.WeekRange(9, 10, 0), WidgetData.weekRange(moments, maxHours = 10))
+    }
+
+    @Test
+    fun `weekRange caps the hours and reports the ones left out`() {
+        val moments = listOf(moment(1, 1, hm(8), hm(9)), moment(2, 2, hm(14), hm(15)))
+        // De la 8 a las 15 hay 7 franjas; con tope de 3 se pintan 3 y sobran 4.
+        assertEquals(WidgetData.WeekRange(8, 11, 4), WidgetData.weekRange(moments, maxHours = 3))
+    }
+
+    @Test
+    fun `weekRange stops a midnight-crossing moment at the end of the day`() {
+        val moments = listOf(moment(1, 3, hm(23), hm(1)))
+        assertEquals(WidgetData.WeekRange(23, 24, 0), WidgetData.weekRange(moments, maxHours = 10))
+    }
+
+    @Test
+    fun `weekRange is empty without moments`() {
+        val range = WidgetData.weekRange(emptyList(), maxHours = 10)
+        assertTrue(range.isEmpty)
     }
 
     @Test
@@ -199,36 +220,53 @@ class WidgetDataTest {
     }
 
     @Test
-    fun `weekGrid puts each moment in the row of its start hour`() {
+    fun `weekSpans gives each block the minutes it lasts`() {
         val moments = listOf(
             moment(1, 1, hm(9), hm(10)),
-            moment(2, 1, hm(9), hm(9, 30)), // mismo día y hora: van las dos en la celda
-            moment(3, 3, hm(11), hm(12)),
+            moment(2, 1, hm(11), hm(12, 30)),
+            moment(3, 3, hm(9), hm(12)), // otro día: no pinta en esta columna
         )
-        val grid = WidgetData.weekGrid(moments, maxRows = 4)
+        val spans = WidgetData.weekSpans(moments, day = 1, fromMin = hm(9), toMin = hm(13))
 
-        assertEquals(listOf(9, 10, 11), grid.hours)
-        assertEquals(listOf(1, 2, 3), grid.days)
-        assertEquals(0, grid.hiddenHours)
-        assertEquals(3 * 3, grid.cells.size)
-        // índice = fila * días + posición del día en grid.days
-        assertEquals(listOf(1L, 2L), grid.cells[0 * 3 + 0].map { it.id }) // lun 09:00
-        assertTrue(grid.cells[1 * 3 + 0].isEmpty()) // lun 10:00: acababa, no empezaba
-        assertEquals(listOf(3L), grid.cells[2 * 3 + 2].map { it.id }) // mié 11:00
+        // Un bloque por momento, con su duración real, que es lo que hace que uno
+        // de 90 minutos mida una y media vez el de 60.
+        assertEquals(listOf(hm(9) to hm(10), hm(11) to hm(12, 30)), spans.map { it.startMin to it.endMin })
+        assertEquals(listOf(listOf(1L), listOf(2L)), spans.map { s -> s.moments.map { it.id } })
+        assertEquals(emptyList<WidgetData.WeekSpan>(), WidgetData.weekSpans(moments, day = 2, 0, hm(24)))
     }
 
     @Test
-    fun `weekGrid caps the rows and reports the hours left out`() {
+    fun `weekSpans merges overlapping moments into one block`() {
         val moments = listOf(
-            moment(1, 1, hm(8), hm(9)),
-            moment(2, 2, hm(14), hm(15)),
+            moment(1, 2, hm(9), hm(10, 30)),
+            moment(2, 2, hm(9, 30), hm(11)),
+            moment(3, 2, hm(12), hm(13)),
         )
-        val grid = WidgetData.weekGrid(moments, maxRows = 3)
+        val spans = WidgetData.weekSpans(moments, day = 2, fromMin = 0, toMin = hm(24))
 
-        // De la 08:00 a la 14:00 hay 7 filas; solo se pintan 3.
-        assertEquals(listOf(8, 9, 10), grid.hours)
-        assertEquals(4, grid.hiddenHours)
-        assertEquals(3 * 2, grid.cells.size)
+        // Los dos primeros se solapan y comparten columna: un solo tramo 9:00-11:00.
+        assertEquals(listOf(hm(9) to hm(11), hm(12) to hm(13)), spans.map { it.startMin to it.endMin })
+        assertEquals(listOf(1L, 2L), spans[0].moments.map { it.id })
+    }
+
+    @Test
+    fun `weekSpans keeps back to back moments apart`() {
+        val moments = listOf(moment(1, 4, hm(9), hm(10)), moment(2, 4, hm(10), hm(11)))
+        val spans = WidgetData.weekSpans(moments, day = 4, fromMin = 0, toMin = hm(24))
+
+        // Se tocan en las 10:00 pero no se solapan: siguen siendo dos bloques.
+        assertEquals(listOf(hm(9) to hm(10), hm(10) to hm(11)), spans.map { it.startMin to it.endMin })
+    }
+
+    @Test
+    fun `weekSpans clips the blocks to the painted range`() {
+        val moments = listOf(moment(1, 5, hm(22), hm(23, 30)))
+
+        // Lo que sobresale por debajo de la franja se corta; lo que queda fuera
+        // del todo no llega a columna.
+        val clipped = WidgetData.weekSpans(moments, day = 5, fromMin = hm(9), toMin = hm(23))
+        assertEquals(listOf(hm(22) to hm(23)), clipped.map { it.startMin to it.endMin })
+        assertTrue(WidgetData.weekSpans(moments, day = 5, fromMin = 0, toMin = hm(22)).isEmpty())
     }
 
     @Test
