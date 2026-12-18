@@ -13,10 +13,10 @@
         android:fillColor="@color/widget_surface"
         android:pathData="M8,0 L152,0 A8,8 0 0 1 160,8 L160,112 A8,8 0 0 1 152,120 L8,120 A8,8 0 0 1 0,112 L0,8 A8,8 0 0 1 8,0 Z" />
 
-    <!-- Título -->
+    <!-- Título centrado -->
     <path
         android:fillColor="@color/widget_dim"
-        android:pathData="M12,12 h44 v6 h-44 z" />
+        android:pathData="M58,12 h44 v6 h-44 z" />
 
     <!-- Fila anterior -->
     <path

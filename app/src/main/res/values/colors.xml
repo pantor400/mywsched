@@ -9,9 +9,9 @@
     <color name="white">#FFFFFFFF</color>
 
     <!--
-        Paleta de los widgets de la pantalla de inicio. Glance no resuelve
-        atributos de tema dentro del composable, así que se pintan colores
-        planos y el modo noche se cubre en values-night/colors.xml.
+        Paleta de los widgets de la pantalla de inicio. El launcher infla su
+        contenido con el recurso tal cual, sin nuestro tema, así que se pintan
+        colores planos y el modo noche se cubre en values-night/colors.xml.
     -->
     <color name="widget_surface">#FFF7F4FC</color>
     <color name="widget_title">#FF1D1B20</color>

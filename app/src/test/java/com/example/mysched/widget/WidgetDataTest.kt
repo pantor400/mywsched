@@ -173,19 +173,62 @@ class WidgetDataTest {
     }
 
     @Test
-    fun `weekColumns groups by day and sorts each column by start`() {
+    fun `weekHours spans from the first start hour to the last one`() {
         val moments = listOf(
-            moment(1, 3, hm(14), hm(15)),
+            moment(1, 3, hm(14), hm(15, 30)),
             moment(2, 1, hm(9), hm(10)),
-            moment(3, 3, hm(8), hm(9)),
-            moment(4, 3, hm(8), hm(8, 30)), // mismo inicio, más corto
+            moment(3, 5, hm(9, 20), hm(11)),
         )
-        val columns = WidgetData.weekColumns(moments)
+        // La última fila es la 14, que es la hora en que algo empieza por última
+        // vez; que 15:30 sea el fin no añade una fila vacía.
+        assertEquals((9..14).toList(), WidgetData.weekHours(moments))
+        assertEquals(emptyList<Int>(), WidgetData.weekHours(emptyList()))
+    }
 
-        assertEquals(setOf(1, 3), columns.keys)
-        // 3 y 4 arrancan a la vez; 4 termina antes, así que va primero.
-        assertEquals(listOf(4L, 3L, 1L), columns[3]?.map { it.id })
-        assertEquals(listOf(2L), columns[1]?.map { it.id })
+    @Test
+    fun `weekHours keeps a single row for a moment that ends on the hour`() {
+        assertEquals(listOf(9), WidgetData.weekHours(listOf(moment(1, 1, hm(9), hm(10)))))
+    }
+
+    @Test
+    fun `weekDays drops the empty days at the ends and keeps the ones in between`() {
+        val moments = listOf(moment(1, 2, hm(9), hm(10)), moment(2, 6, hm(9), hm(10)))
+        // Lun y Dom sin nada se recortan; Mié/Vie vacíos se quedan en su hueco.
+        assertEquals(listOf(2, 3, 4, 5, 6), WidgetData.weekDays(moments))
+        assertEquals(emptyList<Int>(), WidgetData.weekDays(emptyList()))
+    }
+
+    @Test
+    fun `weekGrid puts each moment in the row of its start hour`() {
+        val moments = listOf(
+            moment(1, 1, hm(9), hm(10)),
+            moment(2, 1, hm(9), hm(9, 30)), // mismo día y hora: van las dos en la celda
+            moment(3, 3, hm(11), hm(12)),
+        )
+        val grid = WidgetData.weekGrid(moments, maxRows = 4)
+
+        assertEquals(listOf(9, 10, 11), grid.hours)
+        assertEquals(listOf(1, 2, 3), grid.days)
+        assertEquals(0, grid.hiddenHours)
+        assertEquals(3 * 3, grid.cells.size)
+        // índice = fila * días + posición del día en grid.days
+        assertEquals(listOf(1L, 2L), grid.cells[0 * 3 + 0].map { it.id }) // lun 09:00
+        assertTrue(grid.cells[1 * 3 + 0].isEmpty()) // lun 10:00: acababa, no empezaba
+        assertEquals(listOf(3L), grid.cells[2 * 3 + 2].map { it.id }) // mié 11:00
+    }
+
+    @Test
+    fun `weekGrid caps the rows and reports the hours left out`() {
+        val moments = listOf(
+            moment(1, 1, hm(8), hm(9)),
+            moment(2, 2, hm(14), hm(15)),
+        )
+        val grid = WidgetData.weekGrid(moments, maxRows = 3)
+
+        // De la 08:00 a la 14:00 hay 7 filas; solo se pintan 3.
+        assertEquals(listOf(8, 9, 10), grid.hours)
+        assertEquals(4, grid.hiddenHours)
+        assertEquals(3 * 2, grid.cells.size)
     }
 
     @Test
@@ -202,6 +245,18 @@ class WidgetDataTest {
         assertEquals("Matemáticas", WidgetData.abbreviate("  Matemáticas  ", 12))
         assertEquals("Matem…", WidgetData.abbreviate("Matemáticas aplicadas", 6))
         assertEquals("M", WidgetData.abbreviate("Matemáticas", 1))
+    }
+
+    @Test
+    fun `cellName keeps two words cut at a space so the cell does not break them`() {
+        // Cada término ocupa como mucho 7 caracteres: cabe en una línea de la rejilla.
+        assertEquals("Matemá. Discre.", WidgetData.cellName("Matemática Discreta"))
+        assertEquals("Inglés Técnico", WidgetData.cellName("Inglés Técnico"))
+        assertEquals("Progra.", WidgetData.cellName("Programación"))
+        // Las palabras sueltas no identifican nada y se caen.
+        assertEquals("Almuer. amigos", WidgetData.cellName("Almuerzo con amigos"))
+        assertEquals("Reunión depart.", WidgetData.cellName("Reunión de departamento"))
+        assertEquals("", WidgetData.cellName("   "))
     }
 
     @Test

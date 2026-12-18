@@ -12,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.example.mysched.MainActivity
 import com.example.mysched.R
 import com.example.mysched.data.entity.Moment
 import com.example.mysched.data.entity.ScheduledActivity
@@ -80,6 +81,28 @@ class HomeFragment : Fragment() {
                 }
             }
         }
+    }
+
+    /**
+     * Si un widget pidió abrir una tarjeta, la petición puede haber llegado cuando
+     * Home aún no existía: se recoge al reanudarse, que cubre tanto el crearlo como
+     * volver a él por Atrás desde otro destino.
+     */
+    override fun onResume() {
+        super.onResume()
+        (activity as? MainActivity)?.takePendingHomeRequest()?.let {
+            showMomentFromWidget(it.dayIso, it.momentId)
+        }
+    }
+
+    /**
+     * Lo pide un toque en el widget pequeño: ir al día [dayIso] y abrir la
+     * tarjeta de [momentId]. El día se cambia antes de mostrar la hoja para que,
+     * al cerrarla, la lista ya esté en el día al que se saltó.
+     */
+    fun showMomentFromWidget(dayIso: Int, momentId: Long) {
+        if (dayIso in 1..7) viewModel.setDay(dayIso)
+        openSheet(momentId)
     }
 
     override fun onDestroyView() {

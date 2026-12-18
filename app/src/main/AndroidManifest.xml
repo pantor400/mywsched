@@ -50,6 +50,20 @@
         </activity>
 
         <!--
+            Elección de horario al colocar el widget semanal. exported=true: la
+            lanza el launcher (APPWIDGET_CONFIGURE), no la app. Devuelve
+            RESULT_OK con EXTRA_APPWIDGET_ID o el widget no se coloca.
+        -->
+        <activity
+            android:name=".widget.WeekWidgetConfigureActivity"
+            android:exported="true"
+            android:label="@string/widget_config_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
+        <!--
             Publica el JSON de "Compartir horario" desde cacheDir/shared como
             content:// con permiso de lectura temporal (res/xml/file_paths.xml).
         -->
@@ -87,7 +101,7 @@
             enviarla.
         -->
         <receiver
-            android:name=".widget.NextMomentsWidgetReceiver"
+            android:name=".widget.NextMomentsRemoteProvider"
             android:exported="true"
             android:label="@string/widget_next_label">
             <intent-filter>
@@ -98,7 +112,7 @@
                 android:resource="@xml/next_moments_widget_info" />
         </receiver>
         <receiver
-            android:name=".widget.WeekWidgetReceiver"
+            android:name=".widget.WeekRemoteProvider"
             android:exported="true"
             android:label="@string/widget_week_label">
             <intent-filter>

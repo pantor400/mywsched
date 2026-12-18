@@ -13,4 +13,9 @@
     <!-- Ancho mínimo de columna de día: por debajo los recuadros se ven
          demasiado delgados y la cuadrícula se desplaza en horizontal. -->
     <dimen name="weekly_column_min">112dp</dimen>
+
+    <!-- Columna de horas del widget semanal y alto de cada fila: el mismo dimen
+         en la cabecera y en las filas es lo que alinea las columnas. -->
+    <dimen name="widget_week_gutter">38dp</dimen>
+    <dimen name="widget_week_row_height">26dp</dimen>
 </resources>

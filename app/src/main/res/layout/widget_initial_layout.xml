@@ -1,16 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-  Layout transitorio que muestra el sistema mientras Glance compone el widget
-  (android:initialLayout). Debe ser un layout de vistas clásico.
+  Layout transitorio que muestra el sistema hasta el primer pintado
+  (android:initialLayout). Solo vistas clásicas y sin referencias cruzadas: el
+  launcher lo infla en SU proceso, y MIUI/HyperOS rechaza sin más los layouts
+  que no puede inflar (deja el suyo de «no se pudo cargar»).
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_background"
-    android:padding="12dp">
+    android:layout_height="match_parent">
 
-    <ProgressBar
-        android:layout_width="24dp"
-        android:layout_height="24dp"
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:indeterminateTint="@color/widget_dim" />
+        android:text="@string/widget_loading"
+        android:textColor="@color/widget_dim"
+        android:textSize="12sp" />
 </FrameLayout>

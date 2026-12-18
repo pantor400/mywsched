@@ -228,16 +228,19 @@
     <string name="widget_next_label">Lo que sigue</string>
     <string name="widget_next_description">Actividad anterior, próxima y siguiente.</string>
     <string name="widget_week_label">Semana completa</string>
-    <string name="widget_week_description">Los siete días con el color de cada actividad.</string>
+    <string name="widget_week_description">Toda la semana: una fila por hora y una columna por día con actividad.</string>
     <string name="widget_next_header">Lo que sigue</string>
     <string name="widget_week_header">Horario semanal</string>
+    <string name="widget_config_title">Horario del widget</string>
+    <string name="widget_config_all">Todos los horarios</string>
     <string name="widget_empty" tools:ignore="Typos">Sin momentos todavía. Toca para abrir mySched.</string>
     <string name="widget_now">Ahora</string>
     <string name="widget_today">Hoy</string>
     <string name="widget_tomorrow">Mañana</string>
     <plurals name="widget_more">
-        <item quantity="one">+%d más</item>
-        <item quantity="other">+%d más</item>
+        <item quantity="one">+%d hora más</item>
+        <item quantity="other">+%d horas más</item>
     </plurals>
     <string name="widget_no_name">Sin nombre</string>
+    <string name="widget_loading">Cargando…</string>
 </resources>

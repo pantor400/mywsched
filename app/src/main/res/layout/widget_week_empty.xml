@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  Aviso de «sin horarios» del widget semanal. Va dentro de `wk_body` en lugar de
+  como hijo directo de la raíz para heredar su centrado vertical: así queda en el
+  medio del hueco cuando el widget es más grande que el texto.
+  Se infla en el proceso del launcher: colores de `values/`, nunca `?attr/`.
+-->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wk_empty"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="4dp"
+    android:gravity="center"
+    android:textColor="@color/widget_dim"
+    android:textSize="11sp" />

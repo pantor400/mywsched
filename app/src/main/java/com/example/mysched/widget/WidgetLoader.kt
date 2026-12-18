@@ -14,19 +14,21 @@ import kotlinx.coroutines.withContext
 
 /**
  * Construye los modelos de los widgets leyendo la base de datos y los colores
- * de las actividades. Corre dentro de
- * [androidx.glance.appwidget.GlanceAppWidget.provideGlance] (coroutine fuera
- * del hilo principal), así que los composables Glance reciben solo texto y
- * colores ya resueltos.
+ * de las actividades. Corre en una coroutine fuera del hilo principal (en
+ * [RemoteWidgetProvider]), de modo que el layout recibe solo texto y colores ya
+ * resueltos.
  */
 object WidgetLoader {
 
-    /** Caracteres máximos del nombre en el widget pequeño y en la matriz. */
+    /** Caracteres máximos del nombre en el widget pequeño. */
     private const val NEXT_TITLE_MAX = 26
-    private const val WEEK_TITLE_MAX = 9
 
-    /** Filas de la matriz (7 columnas x N); más allá se suma un «+N». */
-    private const val WEEK_MAX_ROWS = 6
+    /** Filas (horas) de la rejilla semanal. Es un tope de alto, no de datos: lo
+     *  que queda por encima se anuncia con «+N horas más». */
+    private const val WEEK_MAX_HOURS = 10
+
+    /** Caracteres máximos del nombre de horario en el título del widget. */
+    private const val SCHEDULE_NAME_MAX = 18
 
     /** Color de respaldo si una actividad no tiene (horario borrado, etc.). */
     private const val FALLBACK_COLOR = 0xFF9E9E9E.toInt()
@@ -35,6 +37,8 @@ object WidgetLoader {
         val moments: List<Moment>,
         val names: Map<Long, String>,
         val colors: Map<Long, Int>,
+        /** activityId -> scheduleId, para poder pintar un solo horario. */
+        val scheduleOf: Map<Long, Long>,
     )
 
     suspend fun nextModel(context: Context): NextWidgetModel = withContext(Dispatchers.IO) {
@@ -57,35 +61,69 @@ object WidgetLoader {
         )
     }
 
-    suspend fun weekModel(context: Context): WeekWidgetModel = withContext(Dispatchers.IO) {
-        val app = context.applicationContext
-        val snap = snapshot(app)
-        val columns = WidgetData.weekColumns(snap.moments)
-        val today = Moment.todayIsoDay()
-        val rows = (columns.values.maxOfOrNull { it.size } ?: 0).coerceAtMost(WEEK_MAX_ROWS)
-        val headers = (1..7).map {
-            WeekHeaderCell(app.getString(dayAbbrRes(it)), isToday = it == today)
-        }
-        // Fila-major: la matriz del grid rellena cada fila de lunes a domingo.
-        val chips = (0 until rows).flatMap { row ->
-            (1..7).map { day -> columns[day]?.getOrNull(row)?.let { chipFor(app, it, snap) } }
-        }
-        val hidden = columns.values.sumOf { (it.size - rows).coerceAtLeast(0) }
-        WeekWidgetModel(
-            header = app.getString(R.string.widget_week_header),
-            headers = headers,
-            chips = chips,
-            rows = rows,
-            hidden = hidden,
-            moreText = if (hidden > 0) {
-                app.resources.getQuantityString(R.plurals.widget_more, hidden, hidden)
+    /**
+     * Rejilla semanal de [scheduleId] (0 = todos los horarios). El título pasa a
+     * ser el nombre del horario elegido, para distinguir dos widgets colocados.
+     */
+    suspend fun weekModel(context: Context, scheduleId: Long): WeekWidgetModel =
+        withContext(Dispatchers.IO) {
+            val app = context.applicationContext
+            val snap = snapshot(app)
+            val moments = if (scheduleId == 0L) {
+                snap.moments
             } else {
-                ""
-            },
-            placeholder = if (rows == 0) app.getString(R.string.widget_empty) else null,
-            palette = palette(app),
-        )
+                snap.moments.filter { snap.scheduleOf[it.activityId] == scheduleId }
+            }
+            val grid = WidgetData.weekGrid(moments, WEEK_MAX_HOURS)
+            val today = Moment.todayIsoDay()
+            val headers = grid.days.map {
+                WeekHeaderCell(app.getString(dayAbbrRes(it)), isToday = it == today)
+            }
+            val columns = grid.days.size
+            val rows = grid.hours.mapIndexed { index, hour ->
+                WeekHourRow(
+                    label = minToHHMM(hour * 60),
+                    cells = (0 until columns).map { position ->
+                        cellFor(app, grid.cells[index * columns + position], snap)
+                    },
+                )
+            }
+            WeekWidgetModel(
+                header = scheduleName(app, scheduleId),
+                headers = headers,
+                rows = rows,
+                visibleDays = grid.days,
+                scheduleId = scheduleId,
+                hidden = grid.hiddenHours,
+                moreText = if (grid.hiddenHours > 0) {
+                    app.resources.getQuantityString(
+                        R.plurals.widget_more, grid.hiddenHours, grid.hiddenHours,
+                    )
+                } else {
+                    ""
+                },
+                placeholder = if (rows.isEmpty()) app.getString(R.string.widget_empty) else null,
+                palette = palette(app),
+            )
+        }
+
+    /** Nombre del horario elegido; el título de siempre si se pintan todos. */
+    private suspend fun scheduleName(context: Context, scheduleId: Long): String {
+        if (scheduleId == 0L) return context.getString(R.string.widget_week_header)
+        val repo = ScheduleRepository(ScheduleDatabase.get(context))
+        val name = runCatching { repo.findSchedule(scheduleId)?.name }
+            .getOrNull()?.trim()?.takeIf { it.isNotEmpty() }
+            ?: return context.getString(R.string.widget_week_header)
+        return WidgetData.abbreviate(name, SCHEDULE_NAME_MAX)
     }
+
+    /** Horarios que se pueden elegir para un widget; vacío si no hay ninguno. */
+    suspend fun scheduleChoices(context: Context): List<Pair<Long, String>> =
+        withContext(Dispatchers.IO) {
+            val app = context.applicationContext
+            ScheduleRepository(ScheduleDatabase.get(app)).findSchedulesSnapshot()
+                .map { it.id to it.name.trim().ifEmpty { app.getString(R.string.widget_no_name) } }
+        }
 
     private suspend fun snapshot(context: Context): Snapshot {
         // Se accede al singleton de Room directamente: el widget puede componerse
@@ -96,6 +134,7 @@ object WidgetLoader {
             moments = repo.snapshotMoments(),
             names = activities.associate { it.id to it.name },
             colors = ColorPrefs.effectiveColors(context, activities),
+            scheduleOf = activities.associate { it.id to it.scheduleId },
         )
     }
 
@@ -120,18 +159,28 @@ object WidgetLoader {
             timeLabel = rangeLabel(moment.startMin, moment.endMin),
             colorArgb = snap.colors[moment.activityId] ?: FALLBACK_COLOR,
             highlight = highlight,
+            momentId = moment.id,
+            dayIso = moment.dayOfWeek,
         )
     }
 
-    private fun chipFor(context: Context, moment: Moment, snap: Snapshot): WeekChip =
-        WeekChip(
-            timeLabel = minToHHMM(moment.startMin),
-            title = WidgetData.abbreviate(
-                snap.names[moment.activityId] ?: context.getString(R.string.widget_no_name),
-                WEEK_TITLE_MAX,
-            ),
-            colorArgb = snap.colors[moment.activityId] ?: FALLBACK_COLOR,
+    /**
+     * Celda de una hora y día: si empiezan varias actividades a la vez se unen
+     * en el mismo texto, con el color de la primera. Cada nombre pasa por
+     * [WidgetData.cellName], que es el recorte pensado para ~8 caracteres por
+     * línea; `ellipsize` solo actúa si el conjunto entero no cabe.
+     */
+    private fun cellFor(context: Context, starting: List<Moment>, snap: Snapshot): WeekGridCell? {
+        val first = starting.firstOrNull() ?: return null
+        return WeekGridCell(
+            text = starting.joinToString(" · ") { moment ->
+                WidgetData.cellName(
+                    snap.names[moment.activityId] ?: context.getString(R.string.widget_no_name),
+                )
+            },
+            colorArgb = snap.colors[first.activityId] ?: FALLBACK_COLOR,
         )
+    }
 
     private fun label(context: Context, snap: Snapshot, moment: Moment): String =
         WidgetData.abbreviate(

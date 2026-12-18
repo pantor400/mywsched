@@ -1,18 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?><!--
-  Ficha del widget semanal (matriz de 7 días). Mismas notas que
+  Ficha del widget semanal (rejilla de horas por días). Mismas notas que
   next_moments_widget_info.xml: el refresco lo lleva WorkManager.
+
+  El alto mínimo son 380 dp (5 celdas de 160 px en este teléfono): las 10 filas de
+  hora que permite WidgetLoader.WEEK_MAX_HOURS miden ~56 px cada una con dos
+  líneas de nombre, y hay que sumar cabecera y columnas de días. Se puede
+  encoger hasta ver solo la mañana; lo que no cabe se anuncia con «+N horas más»
+  y lo que sobra queda centrado, no estirado.
+
+  `configure` abre WeekWidgetConfigureActivity al soltar el widget para elegir qué
+  horario pinta esa instancia.
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="UnusedAttribute"
+    android:configure="com.example.mysched.widget.WeekWidgetConfigureActivity"
     android:minWidth="220dp"
-    android:minHeight="150dp"
+    android:minHeight="380dp"
     android:minResizeWidth="180dp"
-    android:minResizeHeight="120dp"
-    android:maxResizeWidth="520dp"
-    android:maxResizeHeight="480dp"
+    android:minResizeHeight="160dp"
+    android:maxResizeWidth="560dp"
+    android:maxResizeHeight="760dp"
     android:targetCellWidth="4"
-    android:targetCellHeight="3"
+    android:targetCellHeight="5"
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/widget_initial_layout"
     android:description="@string/widget_week_description"

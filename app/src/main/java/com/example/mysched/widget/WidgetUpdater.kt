@@ -3,7 +3,6 @@ package com.example.mysched.widget
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
-import androidx.glance.appwidget.updateAll
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -38,10 +37,12 @@ object WidgetUpdater {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    private val receivers = listOf(
-        NextMomentsWidgetReceiver::class.java,
-        WeekWidgetReceiver::class.java,
+    private val providers = listOf(
+        NextMomentsRemoteProvider(),
+        WeekRemoteProvider(),
     )
+
+    private val receivers = providers.map { it.javaClass }
 
     fun refreshAll(context: Context) {
         val app = context.applicationContext
@@ -50,8 +51,7 @@ object WidgetUpdater {
 
     suspend fun updateAllNow(context: Context) {
         val app = context.applicationContext
-        runCatching { NextMomentsWidget().updateAll(app) }
-        runCatching { WeekWidget().updateAll(app) }
+        providers.forEach { provider -> runCatching { provider.pushAll(app) } }
     }
 
     /** Refresco periódico solo si realmente hay widgets colocados. */

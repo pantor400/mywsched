@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  Widget semanal con RemoteViews clásico: la misma rejilla que la vista de la
+  app, una fila por hora y siete columnas (Lun..Dom). La hora va en su propia
+  columna de la izquierda y la celda lleva solo el nombre de la actividad, con
+  su color de fondo.
+
+  Las filas no están en este XML: `WidgetRenderer.weekViews` monta una
+  `widget_week_row` por hora y la añade a `wk_body` con `RemoteViews.addView`,
+  porque el número de horas depende de los datos y RemoteViews no permite
+  generar ids. Un nivel de anidamiento es lo que ya usan las filas del widget
+  pequeño, que funciona en el launcher. Las columnas de días que el modelo recorta
+  se ocultan (`View.GONE`), así que las visibles se reparten su ancho.
+
+  Se infla en el proceso del launcher: solo vistas de la lista blanca
+  (LinearLayout y TextView; `View` a secas no está), nada de `?attr/` y colores
+  ya resueltos desde WidgetLoader.
+
+  `tools:ignore="SmallSp"`: siete columnas en ~310 dp dejas a ~36 dp; a 11 sp no
+  cabe ni el nombre de la actividad.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="SmallSp"
+    android:id="@+id/wk_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="vertical"
+    android:padding="6dp">
+
+    <TextView
+        android:id="@+id/wk_header"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:textColor="@color/widget_title"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <!--
+      Bloque que se centra cuando sobra espacio vertical: la fila de días y las
+      filas de horas van juntas, porque separarlas (días arriba y horas flotando
+      más abajo) deja las etiquetas de día sin su rejilla a la vista.
+    -->
+    <LinearLayout
+        android:id="@+id/wk_center"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center_vertical"
+        android:orientation="vertical">
+
+        <!-- Cabecera de días, del mismo alto que una fila: el hueco de la columna de
+             horas va primero para que cada etiqueta caiga sobre su columna. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/widget_week_row_height"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="@dimen/widget_week_gutter"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:textSize="8sp" />
+
+            <TextView
+                android:id="@+id/d1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:textColor="@color/widget_dim"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/d2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:textColor="@color/widget_dim"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/d3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:textColor="@color/widget_dim"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/d4"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:textColor="@color/widget_dim"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/d5"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:textColor="@color/widget_dim"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/d6"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:textColor="@color/widget_dim"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/d7"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:textColor="@color/widget_dim"
+                android:textSize="9sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!--
+          Contenedor vacío a propósito: aquí se añaden por hora las filas de
+          `widget_week_row`, y tras ellas el «+N horas más» (`widget_week_more`) o el
+          aviso de vacío (`widget_week_empty`). Mide lo que miden sus filas; el
+          espacio de sobra lo reparte `wk_center` por igual arriba y abajo. Cuando no
+          caben, LinearLayout no sube de su borde superior: se recortan por abajo y
+          la primera hora y los días siguen a la vista.
+        -->
+        <LinearLayout
+            android:id="@+id/wk_body"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </LinearLayout>
+</LinearLayout>

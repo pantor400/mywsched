@@ -12,6 +12,7 @@ import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.os.bundleOf
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -19,13 +20,18 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.ui.setupWithNavController
+import androidx.navigation.navOptions
 import com.example.mysched.data.DemoSeed
 import com.example.mysched.data.ScheduleRepository
 import com.example.mysched.data.prefs.NotificationPrefs
 import com.example.mysched.databinding.ActivityMainBinding
 import com.example.mysched.notifications.MomentNotifications
+import com.example.mysched.ui.home.HomeFragment
+import com.example.mysched.ui.horarios.weekly.WeeklyScheduleFragment
 import com.example.mysched.util.BackupManager
 import com.example.mysched.util.JsonDocuments
+import com.example.mysched.widget.WidgetLaunch
+import com.example.mysched.widget.WidgetRequest
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -34,6 +40,10 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var navController: NavController
+
+    /** Destino pedido al tocar un widget, pendiente de que la navegación exista. */
+    private var widgetRequest: WidgetRequest? = null
+    private var pendingHomeRequest: WidgetRequest.Moment? = null
 
     private val repo: ScheduleRepository
         get() = MySchedApp.from(application).repository
@@ -79,6 +89,7 @@ class MainActivity : AppCompatActivity() {
         // la actividad recibe el mismo Intent ACTION_SEND en cada onCreate.
         if (savedInstanceState == null) {
             handleIncomingShare(intent)
+            widgetRequest = WidgetLaunch.requestOf(intent)
             requestNotificationPermissionIfNeeded()
             promptExactAlarmIfNeeded()
             promptBatteryExemptionIfNeeded()
@@ -195,7 +206,87 @@ class MainActivity : AppCompatActivity() {
         // La actividad ya estaba viva (el launcher la trae al frente): el
         // archivo compartido también hay que procesarlo aquí.
         handleIncomingShare(intent)
+        widgetRequest = WidgetLaunch.requestOf(intent)
+        applyWidgetRequest()
     }
+
+    /**
+     * En [onResume] y no en [onCreate]: al abrir en frío desde un widget,
+     * el NavHostFragment aún no ha montado su destino inicial y navegar antes de
+     * eso se pierde.
+     */
+    override fun onResume() {
+        super.onResume()
+        applyWidgetRequest()
+    }
+
+    /** Reparte lo que pidió un toque en un widget; se consume al tomarlo. */
+    private fun applyWidgetRequest() {
+        when (val request = widgetRequest) {
+            null -> Unit
+            is WidgetRequest.Week -> {
+                widgetRequest = null
+                openWeekOfWidget(request.scheduleId)
+            }
+
+            is WidgetRequest.Moment -> {
+                widgetRequest = null
+                openMomentOfWidget(request)
+            }
+        }
+    }
+
+    /** Vista semanal del horario; si el widget pintaba todos, la lista de horarios. */
+    private fun openWeekOfWidget(scheduleId: Long) {
+        if (scheduleId == 0L) {
+            binding.bottomNav.selectedItemId = R.id.scheduleListFragment
+            return
+        }
+        // Se vuelve a Home antes de navegar: sin eso, dos toques seguidos en dos
+        // widgets apilaban dos vistas semanales y Atrás no devolvía a la lista.
+        navController.popBackStack(R.id.homeFragment, false)
+        navController.navigate(
+            R.id.weeklyScheduleFragment,
+            bundleOf(WeeklyScheduleFragment.ARG_SCHEDULE_ID to scheduleId),
+        )
+    }
+
+    /**
+     * Pestaña Hoy en el día del momento y con su tarjeta abierta. Se usa el
+     * [navController] en vez de la pestaña: el estado interno del menú no coincide
+     * con el destino actual cuando a un sub-destino se llega programáticamente.
+     *
+     * Si ya se está en Home hay que actuar sobre ESE fragmento: navegar lo
+     * recrearía y la petición caería en la instancia que se está destruyendo.
+     */
+    private fun openMomentOfWidget(request: WidgetRequest.Moment) {
+        if (navController.currentDestination?.id != R.id.homeFragment) {
+            if (!navController.popBackStack(R.id.homeFragment, false)) {
+                navController.navigate(
+                    R.id.homeFragment,
+                    null,
+                    navOptions { popUpTo(R.id.homeFragment) { inclusive = true } },
+                )
+            }
+            // La transacción es asíncrona: la recoge HomeFragment al reanudarse.
+            pendingHomeRequest = request
+            return
+        }
+        val home = homeFragment()
+        if (home == null) {
+            pendingHomeRequest = request
+        } else {
+            home.showMomentFromWidget(request.dayIso, request.momentId)
+        }
+    }
+
+    private fun homeFragment(): HomeFragment? =
+        (supportFragmentManager.findFragmentById(R.id.nav_host) as? NavHostFragment)
+            ?.childFragmentManager?.primaryNavigationFragment as? HomeFragment
+
+    /** Lo recoge [HomeFragment] al reanudarse; solo hay caso en frío. */
+    fun takePendingHomeRequest(): WidgetRequest.Moment? =
+        pendingHomeRequest.also { pendingHomeRequest = null }
 
     /**
      * Un JSON compartido hacia mySched se **añade** a lo que ya haya; por esta

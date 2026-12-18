@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+  «+N horas más» del widget semanal, añadido a `wk_body` tras la última fila para
+  que forme bloque con ella y se centre junto a las filas cuando sobra espacio.
+  Se infla en el proceso del launcher: nada de `?attr/`, color de `values/`.
+-->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:ignore="SmallSp"
+    android:id="@+id/wk_more"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="2dp"
+    android:gravity="center"
+    android:textColor="@color/widget_accent"
+    android:textSize="9sp" />
