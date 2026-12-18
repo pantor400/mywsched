@@ -259,18 +259,28 @@ class MainActivity : AppCompatActivity() {
 
     /**
      * Deja [R.id.scheduleListFragment] en la cima de la pila. Si ya está, se regresa a
-     * ella (se descarta lo de encima); si no está, se navega partiendo de Home, que es
-     * lo que hace pulsar su pestaña.
+     * ella y se descarta lo de encima; si no, se navega partiendo de Home.
+     *
+     * `launchSingleTop` con `popUpTo(Home) { saveState = true }` son lo que aplica
+     * `setupWithNavController` al pulsar una pestaña, y hacen falta los dos: con un
+     * `popUpTo` a secas el estado guardado de Home queda incoherente y luego pulsar Hoy
+     * no navega (`NavigationUI.onNavDestinationSelected` devuelve false, la barra
+     * mantiene Horarios resaltada y sólo se ve la animación del item).
+     *
+     * No se añade `restoreState` aunque la pestaña lo lleve: restauraría la cadena
+     * [lista, semanal] guardada de un toque anterior y quedarían dos semanales apiladas.
      */
     private fun ensureScheduleListOnTop() {
         if (navController.currentDestination?.id == R.id.scheduleListFragment) return
-        if (!navController.popBackStack(R.id.scheduleListFragment, false)) {
-            navController.navigate(
-                R.id.scheduleListFragment,
-                null,
-                navOptions { popUpTo(R.id.homeFragment) },
-            )
-        }
+        if (navController.popBackStack(R.id.scheduleListFragment, false)) return
+        navController.navigate(
+            R.id.scheduleListFragment,
+            null,
+            navOptions {
+                launchSingleTop = true
+                popUpTo(R.id.homeFragment) { saveState = true }
+            },
+        )
     }
 
     /**
