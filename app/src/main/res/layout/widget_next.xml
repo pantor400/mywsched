@@ -10,6 +10,9 @@
 
   `tools:ignore="SmallSp"`: las líneas secundarias van a 9 sp para que quepan
   las tres filas en una celda 2×2 (154 dp de alto).
+
+  Sin título: las tres filas ya dicen «Ahora / Hoy / Mañana» y el cuadro
+  reservado para la cabecera se comía una de ellas en celdas bajas.
 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
@@ -18,23 +21,14 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@drawable/widget_background"
+    android:gravity="center_vertical"
     android:orientation="vertical"
     android:padding="6dp">
-
-    <TextView
-        android:id="@+id/w_header"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:textColor="@color/widget_title"
-        android:textSize="11sp"
-        android:textStyle="bold" />
 
     <LinearLayout
         android:id="@+id/w_row1"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="6dp"
@@ -168,7 +162,7 @@
         android:id="@+id/w_empty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:gravity="center"
         android:textColor="@color/widget_dim"
         android:textSize="11sp" />
 </LinearLayout>

@@ -11,7 +11,11 @@
     app:cardElevation="1dp"
     app:strokeWidth="0dp">
 
+    <!-- Contenido: se atenúa desde aquí y no desde la card, porque el
+         DefaultItemAnimator se reserva el alpha de la raíz del item (la animación de
+         entrada lo deja en 1 y se comía el sombreado de «ya pasó»). -->
     <LinearLayout
+        android:id="@+id/card_content"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:baselineAligned="false"

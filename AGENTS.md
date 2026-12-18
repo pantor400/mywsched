@@ -39,7 +39,9 @@ Hoy / Horarios / Configuración) → `nav_graph.xml`.
 
 - **Hoy** (`ui/home`): chips de día en `HorizontalScrollView`, `RecyclerView` de momentos
   del día y `MomentDetailSheet` (bottom sheet) al tocar una tarjeta. `HomeViewModel` es
-  `activityViewModels` para que el sheet comparta los datos.
+  `activityViewModels` para que el sheet comparta los datos. Deslizar en horizontal sobre
+  la lista mueve de día (`DaySwipeListener`, sin dar la vuelta a la semana), y `HomeClock`
+  atenúa lo ya terminado y orla lo que está en curso en el día de hoy.
 - **Horarios** (`ui/horarios`): `ScheduleListFragment` → `ActivityListFragment` →
   `MomentListFragment`, más `EditScheduleFragment` / `EditActivityFragment` /
   `EditMomentFragment` y `ui/horarios/weekly` (vista semanal dibujada a mano en
@@ -164,3 +166,10 @@ Dispositivo de prueba: Redmi físico 720×1640 px, densidad 2.0 (360×820 dp; ho
   anularlo en el estilo propio de `values-land`.
 - `pkill -f <patrón>` puede matar el propio shell si el patrón coincide con la línea de
   comando; matar por PID explícito.
+- **Conocido y NO corregido (decisión del usuario, 2026-12-17)**: girar la pantalla con el
+  `MaterialTimePicker` de `EditMomentFragment` abierto pierde el valor. El dialog lo recrea
+  el `FragmentManager` pero el `addOnPositiveButtonClickListener` vivía en la instancia
+  descartada, así que aceptar no escribe en `startMin`/`endMin` (que tampoco van a
+  `savedInstanceState`) y la hora vuelve a la anterior. Queda anotado en la propia función;
+  arreglarlo exigiría `setFragmentResult` + guardar las dos horas, y solo se haría si el
+  usuario lo pide.

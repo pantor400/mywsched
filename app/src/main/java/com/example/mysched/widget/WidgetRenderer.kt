@@ -40,10 +40,9 @@ object WidgetRenderer {
         R.id.wk_col5, R.id.wk_col6, R.id.wk_col7,
     )
 
-    /** Las tres filas: anterior, próxima (resaltada) y siguiente. */
+    /** Las tres filas: anterior, próxima (resaltada) y siguiente, sin cabecera. */
     fun nextViews(context: Context, model: NextWidgetModel): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_next)
-        views.setTextViewText(R.id.w_header, model.header)
         views.setOnClickPendingIntent(R.id.w_root, openAppPendingIntent(context, 0, null))
 
         model.cells.forEachIndexed { index, cell ->
@@ -79,10 +78,6 @@ object WidgetRenderer {
         }
         val placeholder = model.placeholder
         views.setViewVisibility(R.id.w_empty, if (placeholder != null) View.VISIBLE else View.GONE)
-        views.setViewVisibility(
-            R.id.w_header,
-            if (model.cells.isEmpty() && placeholder == null) View.GONE else View.VISIBLE,
-        )
         if (placeholder != null) views.setTextViewText(R.id.w_empty, placeholder)
         return views
     }

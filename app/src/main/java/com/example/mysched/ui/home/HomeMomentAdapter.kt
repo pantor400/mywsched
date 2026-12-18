@@ -9,6 +9,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.mysched.R
+import com.example.mysched.data.entity.Moment
 import com.example.mysched.databinding.ItemHomeMomentBinding
 import com.example.mysched.ui.common.renderTagsFitted
 import com.example.mysched.util.dayLabelRes
@@ -26,6 +27,11 @@ import com.google.android.material.R as MaterialR
  *
  * `onClick` abre la bottom sheet de detalle. `onLongClick` muestra el
  * menú contextual (Editar / Borrar) sobre la vista anclada.
+ *
+ * Las tarjetas del día de hoy cambian de aspecto con el reloj: lo terminado se
+ * atenúa y lo que se está haciendo se orla con el color de su actividad. El estado
+ * lo calcula [HomeClock] leyendo la hora en cada fijado, y [refreshClock] pide el
+ * repintado al cruzar el minuto.
  */
 class HomeMomentAdapter(
     private val onClick: (HomeRow) -> Unit,
@@ -54,6 +60,25 @@ class HomeMomentAdapter(
         holder.bind(getItem(position), activityColors, onClick, onLongClick)
     }
 
+    /**
+     * Al llegar el minuto solo hay que repintar el estado temporal: el payload
+     * evita rehacer las chips de etiquetas (que miden y predicen recorte) y el
+     * texto, que no dependen del reloj.
+     */
+    override fun onBindViewHolder(holder: VH, position: Int, payloads: MutableList<Any>) {
+        if (payloads.contains(PAYLOAD_CLOCK)) {
+            val row = getItem(position)
+            holder.applyClock(row, holder.momentColor(row.item.activity.id, activityColors))
+        } else {
+            super.onBindViewHolder(holder, position, payloads)
+        }
+    }
+
+    /** Repinta el sombreado/realce de las filas visibles. Lo llama el ticker de [HomeFragment]. */
+    fun refreshClock() {
+        notifyItemRangeChanged(0, itemCount, PAYLOAD_CLOCK)
+    }
+
     class VH(val b: ItemHomeMomentBinding) : RecyclerView.ViewHolder(b.root) {
         fun bind(
             row: HomeRow,
@@ -67,11 +92,8 @@ class HomeMomentAdapter(
 
             // --- Encabezado ---
             b.activityName.text = a.name
-            val fallback = MaterialColors.getColor(
-                b.root, MaterialR.attr.colorPrimaryContainer,
-            )
-            b.colorDot.backgroundTintList =
-                ColorStateList.valueOf(activityColors[a.id] ?: fallback)
+            val color = momentColor(a.id, activityColors)
+            b.colorDot.backgroundTintList = ColorStateList.valueOf(color)
             // Hora comprimida: sin espacios alrededor del guión.
             val range = "${minToHHMM(m.startMin)}–${minToHHMM(m.endMin)}" +
                 if (m.crossesMidnight) "→" else ""
@@ -118,10 +140,53 @@ class HomeMomentAdapter(
                 ctx.getString(dayLabelRes(m.dayOfWeek)),
                 range,
             )
+
+            applyClock(row, color)
+        }
+
+        /** Color efectivo de la actividad, con el del tema como respaldo. */
+        fun momentColor(activityId: Long, colors: Map<Long, Int>): Int {
+            val fallback = MaterialColors.getColor(b.root, MaterialR.attr.colorPrimaryContainer)
+            return colors[activityId] ?: fallback
+        }
+
+        /**
+         * Sombrea [MomentClock.PAST] y orla con su color [MomentClock.RUNNING]; lo
+         * llama también el repintado por payload, así que escribe los tres casos para
+         * que una tarjeta reciclada no conserve el aspecto de la anterior.
+         *
+         * El oscurecido va en el contenido (`card_content`) y no en la card: el
+         * `DefaultItemAnimator` usa el alpha de la vista del item para su animación de
+         * entrada y lo deja en 1 al terminar, borrando el sombreado.
+         */
+        fun applyClock(row: HomeRow, colorArgb: Int) {
+            val card = b.root
+            val density = card.resources.displayMetrics.density
+            val state = HomeClock.stateOf(row.item.moment, Moment.todayIsoDay(), Moment.nowMinutes())
+            b.cardContent.alpha = if (state == MomentClock.PAST) PAST_ALPHA else 1f
+            card.strokeWidth = if (state == MomentClock.RUNNING) {
+                (RUNNING_STROKE_DP * density).toInt().coerceAtLeast(1)
+            } else {
+                0
+            }
+            if (state == MomentClock.RUNNING) card.setStrokeColor(ColorStateList.valueOf(colorArgb))
+            card.cardElevation =
+                (if (state == MomentClock.RUNNING) RUNNING_ELEVATION_DP else BASE_ELEVATION_DP) * density
         }
     }
 
     companion object {
+        /** Marca del repintado por reloj: cambia el aspecto, no el contenido. */
+        private val PAYLOAD_CLOCK = Any()
+
+        /** Tarjeta atenuada: legible, pero claramente por detrás de las demás. */
+        private const val PAST_ALPHA = 0.55f
+
+        /** Sombra y borde del layout base (item_home_moment: 1dp, sin trazo). */
+        private const val BASE_ELEVATION_DP = 1f
+        private const val RUNNING_ELEVATION_DP = 4f
+        private const val RUNNING_STROKE_DP = 2f
+
         private val DIFF = object : DiffUtil.ItemCallback<HomeRow>() {
             override fun areItemsTheSame(oldItem: HomeRow, newItem: HomeRow): Boolean =
                 oldItem.item.moment.id == newItem.item.moment.id

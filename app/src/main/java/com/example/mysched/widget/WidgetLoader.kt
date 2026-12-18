@@ -54,7 +54,6 @@ object WidgetLoader {
             picked.later?.let { add(cellFor(app, it, snap, now, highlight = false, running = false)) }
         }
         NextWidgetModel(
-            header = app.getString(R.string.widget_next_header),
             cells = cells,
             placeholder = if (cells.isEmpty()) app.getString(R.string.widget_empty) else null,
             palette = palette(app),

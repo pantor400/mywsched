@@ -49,6 +49,11 @@ class EditMomentFragment : Fragment() {
     private var editing: Moment? = null
     private var selectedActivityId: Long = 0L
     private var selectedDay: Int = 1
+
+    // Las horas se guardan en campos del fragmento, no en savedInstanceState: al
+    // girar la pantalla vuelven a estos valores por defecto (o a las del momento, una
+    // vez recargado). Ver [showTimePicker] para el caso peor, dejado sin corregir a
+    // propósito.
     private var startMin: Int = 8 * 60
     private var endMin: Int = 9 * 60
     private lateinit var activityAdapter: ArrayAdapter<String>
@@ -152,6 +157,18 @@ class EditMomentFragment : Fragment() {
         }
     }
 
+    /**
+     * Selector de hora. Entrega el valor por callback, no por estado.
+     *
+     * FALLA AL GIRAR LA PANTALLA CON EL DIÁLOGO ABIERTO, CASO CONOCIDO E
+     * IGNORADO A PROPÓSITO: `MaterialTimePicker` lo recrea el `FragmentManager`, pero
+     * el listener del botón positivo vivía en el dialog descartado, así que aceptar no
+     * escribe en [startMin]/[endMin] y la hora vuelve a la anterior. Se deja así porque
+     * el diálogo se cierra solo y basta con volver a abrirlo y aceptar sin girar; una
+     * corrección pedía pasar el resultado por `setFragmentResult` y guardar además las
+     * dos horas en `savedInstanceState`, más estado del que merece un gesto poco
+     * frecuente en una pantalla que casi nadie usa en horizontal.
+     */
     private fun showTimePicker(current: Int, onSet: (Int) -> Unit) {
         val picker = MaterialTimePicker.Builder()
             .setTimeFormat(TimeFormat.CLOCK_24H)

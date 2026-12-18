@@ -36,9 +36,11 @@ data class MomentCell(
     val dayIso: Int,
 )
 
-/** Estado completo del widget pequeño. */
+/**
+ * Estado completo del widget pequeño. No lleva título: las tres filas ya dicen
+ * «Ahora / Hoy / Mañana», y en celdas bajas esa línea se comía una de ellas.
+ */
 data class NextWidgetModel(
-    val header: String,
     val cells: List<MomentCell>,
     /** Mensaje de horario vacío; `null` si hay algo que mostrar. */
     val placeholder: String?,

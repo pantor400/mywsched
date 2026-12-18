@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Vista previa del widget pequeño en el selector de widgets: tres filas con la
-  del medio resaltada. Es solo imagen de muestra, no el layout real.
+  Vista previa del widget pequeño en el selector de widgets: tres filas centradas
+  con la del medio resaltada, sin título. Es solo imagen de muestra, no el layout
+  real.
 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="160dp"
@@ -13,41 +14,36 @@
         android:fillColor="@color/widget_surface"
         android:pathData="M8,0 L152,0 A8,8 0 0 1 160,8 L160,112 A8,8 0 0 1 152,120 L8,120 A8,8 0 0 1 0,112 L0,8 A8,8 0 0 1 8,0 Z" />
 
-    <!-- Título centrado -->
-    <path
-        android:fillColor="@color/widget_dim"
-        android:pathData="M58,12 h44 v6 h-44 z" />
-
     <!-- Fila anterior -->
     <path
         android:fillColor="@color/widget_accent"
-        android:pathData="M12,30 h4 v14 h-4 z" />
+        android:pathData="M12,25 h4 v14 h-4 z" />
     <path
         android:fillColor="@color/widget_body"
-        android:pathData="M22,32 h70 v6 h-70 z" />
+        android:pathData="M22,27 h70 v6 h-70 z" />
     <path
         android:fillColor="@color/widget_dim"
-        android:pathData="M22,41 h48 v4 h-48 z" />
+        android:pathData="M22,36 h48 v4 h-48 z" />
 
     <!-- Fila del medio, resaltada -->
     <path
         android:fillColor="@color/widget_accent"
-        android:pathData="M8,52 h144 v22 h-144 z" />
+        android:pathData="M8,49 h144 v22 h-144 z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M16,56 h86 v7 h-86 z" />
+        android:pathData="M16,53 h86 v7 h-86 z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M16,66 h58 v5 h-58 z" />
+        android:pathData="M16,63 h58 v5 h-58 z" />
 
     <!-- Fila siguiente -->
     <path
         android:fillColor="@color/widget_accent"
-        android:pathData="M12,80 h4 v14 h-4 z" />
+        android:pathData="M12,81 h4 v14 h-4 z" />
     <path
         android:fillColor="@color/widget_body"
-        android:pathData="M22,82 h62 v6 h-62 z" />
+        android:pathData="M22,83 h62 v6 h-62 z" />
     <path
         android:fillColor="@color/widget_dim"
-        android:pathData="M22,91 h44 v4 h-44 z" />
+        android:pathData="M22,92 h44 v4 h-44 z" />
 </vector>

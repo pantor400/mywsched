@@ -39,6 +39,13 @@ class HomeViewModel(private val repo: ScheduleRepository) : ViewModel() {
 
     fun resetToToday() = setDay(Moment.todayIsoDay())
 
+    /**
+     * Desplaza el día seleccionado [delta] posiciones (±1 al deslizar en la lista).
+     * No da la vuelta a la semana: en Lunes hacia atrás y en Domingo hacia delante
+     * [setDay] descarta el valor, así que el gesto se queda sin efecto en los bordes.
+     */
+    fun stepDay(delta: Int) = setDay(_day.value + delta)
+
     /** Momentos del día seleccionado, uniendo su actividad. */
     private val momentsFlow = _day
         .flatMapLatest { repo.momentsForDay(it) }

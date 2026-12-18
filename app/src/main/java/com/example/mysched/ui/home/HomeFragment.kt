@@ -2,6 +2,7 @@ package com.example.mysched.ui.home
 
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.os.bundleOf
@@ -12,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.example.mysched.MainActivity
 import com.example.mysched.R
 import com.example.mysched.data.entity.Moment
@@ -23,12 +25,15 @@ import com.example.mysched.ui.horarios.moments.EditMomentFragment
 import com.example.mysched.util.dayLabelRes
 import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * Pestaña **Hoy**: selector horizontal de día + lista de momentos del
  * día seleccionado + bottom sheet con el detalle de la actividad al
- * pulsar una tarjeta.
+ * pulsar una tarjeta. La lista se desliza en horizontal para cambiar de día.
  */
 class HomeFragment : Fragment() {
 
@@ -40,6 +45,9 @@ class HomeFragment : Fragment() {
     }
 
     private lateinit var adapter: HomeMomentAdapter
+
+    /** Deslizamiento horizontal para pasar de día; se quita con la vista. */
+    private lateinit var daySwipe: DaySwipeListener
 
     /** Última lista de actividades vista, para recalcular colores al cambiar prefs. */
     private var lastActivities: List<ScheduledActivity> = emptyList()
@@ -62,12 +70,23 @@ class HomeFragment : Fragment() {
         )
         binding.list.layoutManager = LinearLayoutManager(requireContext())
         binding.list.adapter = adapter
+        daySwipe = DaySwipeListener { delta -> viewModel.stepDay(delta) }
+        binding.list.addOnItemTouchListener(daySwipe)
         binding.fabAdd.setOnClickListener { anchor -> showAddMenu(anchor) }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { viewModel.currentDay.collect { renderDay(it) } }
                 launch { viewModel.rows.collect { renderRows(it) } }
+                launch {
+                    // El sombreado de «ya pasó» y el realce de «en curso» se leen del
+                    // reloj al fijar la tarjeta, así que basta con pedir un repintado
+                    // al cruzar el minuto: no hay estado que mantener aquí.
+                    while (isActive) {
+                        delay(HomeClock.millisUntilNextMinute(System.currentTimeMillis()))
+                        adapter.refreshClock()
+                    }
+                }
                 launch {
                     viewModel.activities.collect { list ->
                         lastActivities = list
@@ -107,6 +126,7 @@ class HomeFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        binding.list.removeOnItemTouchListener(daySwipe)
         binding.list.adapter = null
         _binding = null
     }
@@ -236,5 +256,65 @@ class HomeFragment : Fragment() {
                 else -> false
             }
         }
+    }
+}
+
+/**
+ * Deslizar en horizontal sobre la lista de **Hoy** pasa al día anterior (-1) o al
+ * siguiente (+1), como pasar las páginas de una agenda.
+ *
+ * Se mide el recorrido entre `ACTION_DOWN` y `ACTION_UP` a mano en vez de usar
+ * `GestureDetector.onFling`: hace falta exigir que el gesto sea predominantemente
+ * horizontal (la lista se desplaza en vertical y ese arrastre también llega aquí)
+ * y conviene que cuente igual un dedo lento que un brochazo, cosa que la
+ * velocidad de `onFling` no permite. Por eso tampoco se exige fling.
+ *
+ * [onInterceptTouchEvent] devuelve siempre `false`: este listener solo mira, así
+ * que el scroll vertical, el toque y la pulsación larga de las tarjetas siguen
+ * llegando a su destino.
+ */
+private class DaySwipeListener(
+    private val onStep: (Int) -> Unit,
+) : RecyclerView.SimpleOnItemTouchListener() {
+
+    private var downX = 0f
+    private var downY = 0f
+    private var tracking = false
+
+    override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+        when (e.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = e.x
+                downY = e.y
+                tracking = true
+            }
+            MotionEvent.ACTION_MOVE -> Unit
+            MotionEvent.ACTION_UP -> {
+                if (tracking) {
+                    val dx = e.x - downX
+                    val dy = e.y - downY
+                    val threshold = MIN_SWIPE_DP * rv.resources.displayMetrics.density
+                    if (abs(dx) >= threshold && abs(dx) > abs(dy)) {
+                        // Hacia la izquierda = día siguiente, al revés que al leer.
+                        onStep(if (dx < 0) 1 else -1)
+                    }
+                }
+                tracking = false
+            }
+            else -> tracking = false   // ATRÁS, fuera de límites, segundo dedo…
+        }
+        return false
+    }
+
+    override fun onTouchEvent(rv: RecyclerView, e: MotionEvent) = Unit
+
+    /** Alguien reclamó la secuencia (p. ej. el arrastre de un chip): nos bajamos. */
+    override fun onRequestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
+        tracking = false
+    }
+
+    private companion object {
+        /** Distancia mínima para que un gesto horizontal sea cambiar de día. */
+        const val MIN_SWIPE_DP = 40f
     }
 }

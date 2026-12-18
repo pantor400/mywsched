@@ -229,7 +229,6 @@
     <string name="widget_next_description">Actividad anterior, próxima y siguiente.</string>
     <string name="widget_week_label">Semana completa</string>
     <string name="widget_week_description">Toda la semana: una fila por hora y una columna por día con actividad.</string>
-    <string name="widget_next_header">Lo que sigue</string>
     <string name="widget_week_header">Horario semanal</string>
     <string name="widget_config_title">Horario del widget</string>
     <string name="widget_config_all">Todos los horarios</string>
