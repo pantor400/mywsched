@@ -236,19 +236,41 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Vista semanal del horario; si el widget pintaba todos, la lista de horarios. */
+    /**
+     * Vista semanal del horario; si el widget pintaba todos, la lista de horarios.
+     *
+     * Se navega con el [navController] en vez de tocar `bottomNav.selectedItemId`:
+     * [fixTabHighlightForSubDestinations] marca la pestaña con `isChecked`, así que el
+     * menú puede tener Horarios seleccionada sin estar la app en Horarios, y volver a
+     * asignar `selectedItemId` no dispara nada.
+     */
     private fun openWeekOfWidget(scheduleId: Long) {
-        if (scheduleId == 0L) {
-            binding.bottomNav.selectedItemId = R.id.scheduleListFragment
-            return
-        }
-        // Se vuelve a Home antes de navegar: sin eso, dos toques seguidos en dos
-        // widgets apilaban dos vistas semanales y Atrás no devolvía a la lista.
-        navController.popBackStack(R.id.homeFragment, false)
+        // La lista de horarios queda debajo de la semanal: es el destino al que debe
+        // devolver el botón «volver» de la cabecera (`navigateUp`), igual que al entrar
+        // desde la app. Al volver a ella se quita cualquier semanal anterior, así que
+        // dos toques seguidos a dos widgets no apilan dos vistas semanales.
+        ensureScheduleListOnTop()
+        if (scheduleId == 0L) return
         navController.navigate(
             R.id.weeklyScheduleFragment,
             bundleOf(WeeklyScheduleFragment.ARG_SCHEDULE_ID to scheduleId),
         )
+    }
+
+    /**
+     * Deja [R.id.scheduleListFragment] en la cima de la pila. Si ya está, se regresa a
+     * ella (se descarta lo de encima); si no está, se navega partiendo de Home, que es
+     * lo que hace pulsar su pestaña.
+     */
+    private fun ensureScheduleListOnTop() {
+        if (navController.currentDestination?.id == R.id.scheduleListFragment) return
+        if (!navController.popBackStack(R.id.scheduleListFragment, false)) {
+            navController.navigate(
+                R.id.scheduleListFragment,
+                null,
+                navOptions { popUpTo(R.id.homeFragment) },
+            )
+        }
     }
 
     /**
