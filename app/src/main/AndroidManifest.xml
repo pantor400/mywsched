@@ -8,8 +8,10 @@
          las alarmas no sobreviven a un reinicio y hay que reprogramarlas.
          REQUEST_IGNORE_BATTERY_OPTIMIZATIONS: sin la exención de batería, en
          ROMs como HyperOS las alarmas de apps en segundo plano se retrasan.
-         El aviso de lint BatteryLife es la política de Play Store, que no
-         aplica a una app personal instalada fuera de la tienda. -->
+         El aviso de lint BatteryLife es la política de Play Store: publicada la
+         app en la tienda, este permiso hay que justificarlo en su formulario de
+         permisos (docs/publicacion.md) y seguir pidiéndolo sólo desde el diálogo
+         de MainActivity, que se puede rechazar. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

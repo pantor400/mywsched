@@ -179,7 +179,7 @@
                 android:layout_height="match_parent"
                 android:scrollbars="vertical">
 
-                <com.example.mysched.ui.horarios.weekly.WeeklyScheduleView
+                <io.github.pantor400.mysched.ui.horarios.weekly.WeeklyScheduleView
                     android:id="@+id/grid"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content" />
@@ -191,7 +191,7 @@
             fragmento la traslada en vertical (translationY) siguiendo el scroll
             del interior, igual que la cabecera sigue el horizontal.
         -->
-        <com.example.mysched.ui.horarios.weekly.WeeklyHourGutterView
+        <io.github.pantor400.mysched.ui.horarios.weekly.WeeklyHourGutterView
             android:id="@+id/hours"
             android:layout_width="@dimen/weekly_time_gutter"
             android:layout_height="wrap_content" />

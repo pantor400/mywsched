@@ -9,6 +9,14 @@
 /.idea/assetWizardSettings.xml
 /.idea/deviceManager.xml
 *.apk
+*.aab
+# Claves de firma: viven fuera del repo (docs/publicacion.md). Añadidas por si alguien
+# copia el keystore aquí dentro, que es el error que no se ve hasta que es tarde.
+*.jks
+*.keystore
+*.p12
+keystore.properties
+secrets.properties
 .DS_Store
 /build
 /captures

@@ -16,7 +16,7 @@ for i in $(seq 1 60); do
   sleep 2
 done
 $A -s emulator-5554 install -r -t app/build/outputs/apk/debug/app-debug.apk
-$A -s emulator-5554 shell am start -W -n com.example.mysched/.MainActivity
+$A -s emulator-5554 shell am start -W -n io.github.pantor400.mysched/.MainActivity
 $A -s emulator-5554 exec-out screencap -p > /tmp/pantalla.png
 ```
 
@@ -94,7 +94,7 @@ dejó `emulator-5556 offline` y el proceso murió.
 No hay `sqlite3` en la imagen, pero el build es `debuggable` y en el sandbox sí hay `python3`:
 
 ```bash
-A=/home/Pan/Android/Sdk/platform-tools/adb; P=com.example.mysched
+A=/home/Pan/Android/Sdk/platform-tools/adb; P=io.github.pantor400.mysched
 $A -s emulator-5554 shell am force-stop $P
 # 1) sacar la BD (el WAL suele tener todos los datos)
 for f in mysched.db mysched.db-wal mysched.db-shm; do

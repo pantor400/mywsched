@@ -15,7 +15,7 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="UnusedAttribute"
-    android:configure="com.example.mysched.widget.WeekWidgetConfigureActivity"
+    android:configure="io.github.pantor400.mysched.widget.WeekWidgetConfigureActivity"
     android:minWidth="220dp"
     android:minHeight="380dp"
     android:minResizeWidth="180dp"

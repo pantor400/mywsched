@@ -16,6 +16,8 @@ Todo el texto visible y los comentarios del código están **en español**. Mant
 scripts/test-all.sh                     # clean + assembleDebug + tests JVM + assembleAndroidTest
 scripts/install-debug.sh                # espera dispositivo, instala y lanza MainActivity
 scripts/run-emulator.sh                 # AVD mySched_API_37 headless (ver EMULADOR.md)
+./gradlew bundleRelease                 # AAB para Google Play → app/build/outputs/bundle/release/
+scripts/release.sh                      # bundleRelease + assembleRelease y verifica la firma
 ```
 
 Estado de referencia: **0 errores de lint, ~73 warnings** preexistentes (sobre todo
@@ -26,8 +28,14 @@ no suponer (ver "Comprobación en dispositivo").
 
 ## Configuración del build
 
-- `namespace`/`applicationId` = `com.example.mysched`; AGP 9.5.3, KSP, `compileSdk 37`,
-  `minSdk 24`, `targetSdk 37`, JVM target 11.
+- `namespace`/`applicationId` = `io.github.pantor400.mysched`; AGP 9.5.3, KSP, `compileSdk 37`,
+  `minSdk 26`, `targetSdk 37`, JVM target 11. El paquete era `com.example.mysched`
+  hasta el 2026-12-17: para Play no se puede publicar con `com.example`.
+- **La firma de release no está en el repo.** `app/build.gradle.kts` lee
+  `~/.config/mysched-release/keystore.properties` (o `$MYSCHED_KEYSTORE_PROPS`); si no
+  existe, `release` se compila sin firmar. Todo lo relacionado (`*.jks`, `*.p12`,
+  `keystore.properties`) está en `.gitignore`. Procedimiento completo en
+  `docs/publicacion.md`.
 - Activados `viewBinding` y `buildConfig`. No hay DataBinding ni Compose.
 - Versiones centralizadas en `gradle/libs.versions.toml`; no fijar versiones en el `.kts`.
 - `gradle.properties` activa configuration cache y build cache; `kotlin.code.style=official`.
@@ -46,8 +54,9 @@ Hoy / Horarios / Configuración) → `nav_graph.xml`.
   `MomentListFragment`, más `EditScheduleFragment` / `EditActivityFragment` /
   `EditMomentFragment` y `ui/horarios/weekly` (vista semanal dibujada a mano en
   `WeeklyScheduleView`, con la lógica pura y testeable en `WeeklyScheduleModel`).
-- **Configuración** (`ui/configuracion/SettingsFragment`): tema, formato de hora,
-  gestión de etiquetas y exportar/importar/borrar datos.
+- **Configuración** (`ui/configuracion/SettingsFragment`): tema, avisos, exportar/
+  importar/borrar datos y el bloque **Acerca de** con el enlace a la política de
+  privacidad (obligatorio para publicar; la URL vive en `@string/settings_privacy_url`).
 - Capa de datos (`data`): `ScheduleDatabase` (Room, **versión 1**, `exportSchema` a
   `app/schemas/`, `fallbackToDestructiveMigration(false)`) → DAOs → `ScheduleRepository`
   como única puerta desde los ViewModels. Entidades: `Schedule` (`schedules`),
@@ -87,7 +96,7 @@ $A shell uiautomator dump /sdcard/x.xml && $A shell cat /sdcard/x.xml   # bounds
 $A exec-out screencap -p > /tmp/pantalla.png                            # luego leer la imagen
 $A shell input tap X Y ; $A shell input swipe X1 Y1 X2 Y2 DUR
 $A shell "settings put system accelerometer_rotation 0; settings put system user_rotation 1"  # forzar horizontal
-$A shell "run-as com.example.mysched tar -c -C databases mysched.db mysched.db-wal" > /tmp/db.tar  # inspeccionar la BD
+$A shell "run-as io.github.pantor400.mysched tar -c -C databases mysched.db mysched.db-wal" > /tmp/db.tar  # inspeccionar la BD
 ```
 
 Dispositivo de prueba: Redmi físico 720×1640 px, densidad 2.0 (360×820 dp; horizontal

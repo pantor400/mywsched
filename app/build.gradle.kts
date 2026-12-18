@@ -1,16 +1,29 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.ksp)
 }
 
+// La firma de release NO vive en el repo. Se lee de ~/.config/mysched-release/
+// keystore.properties (o de la ruta en la variable MYSCHED_KEYSTORE_PROPS), y solo
+// si ese fichero existe: en cualquier otra máquina `bundleRelease` sale sin firmar y
+// Play Console lo rechaza, que es el comportamiento querible (ver docs/publicacion.md).
+val keystoreProps = Properties().apply {
+    val path = System.getenv("MYSCHED_KEYSTORE_PROPS")
+        ?: "${System.getProperty("user.home")}/.config/mysched-release/keystore.properties"
+    val file = File(path)
+    if (file.isFile) file.inputStream().use { load(it) }
+}
+
 android {
-    namespace = "com.example.mysched"
+    namespace = "io.github.pantor400.mysched"
     compileSdk {
         version = release(37)
     }
 
     defaultConfig {
-        applicationId = "com.example.mysched"
+        applicationId = "io.github.pantor400.mysched"
         // Los canales de notificación (Hito 3) piden API 26; Android 7.x queda
         // fuera (~1% de dispositivos en 2026) y el equipo de pruebas es API 36.
         minSdk = 26
@@ -21,12 +34,26 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (keystoreProps.getProperty("keyAlias") != null) {
+            create("release") {
+                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storeType = keystoreProps.getProperty("storeType", "PKCS12")
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+            // null cuando no hay keystore en la máquina: release sin firmar a propósito.
+            signingConfig = signingConfigs.findByName("release")
         }
     }
     compileOptions {

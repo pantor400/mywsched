@@ -7,7 +7,7 @@
 
     <fragment
         android:id="@+id/homeFragment"
-        android:name="com.example.mysched.ui.home.HomeFragment"
+        android:name="io.github.pantor400.mysched.ui.home.HomeFragment"
         android:label="@string/tab_home"
         tools:layout="@layout/fragment_home">
         <action
@@ -29,7 +29,7 @@
 
     <fragment
         android:id="@+id/scheduleListFragment"
-        android:name="com.example.mysched.ui.horarios.ScheduleListFragment"
+        android:name="io.github.pantor400.mysched.ui.horarios.ScheduleListFragment"
         android:label="@string/tab_schedules"
         tools:layout="@layout/fragment_schedule_list">
         <action
@@ -45,7 +45,7 @@
 
     <fragment
         android:id="@+id/editScheduleFragment"
-        android:name="com.example.mysched.ui.horarios.EditScheduleFragment"
+        android:name="io.github.pantor400.mysched.ui.horarios.EditScheduleFragment"
         android:label="@string/edit_schedule_title"
         tools:layout="@layout/fragment_edit_schedule">
         <argument
@@ -56,7 +56,7 @@
 
     <fragment
         android:id="@+id/activityListFragment"
-        android:name="com.example.mysched.ui.horarios.activities.ActivityListFragment"
+        android:name="io.github.pantor400.mysched.ui.horarios.activities.ActivityListFragment"
         android:label="@string/tab_schedules"
         tools:layout="@layout/fragment_activity_list">
         <argument
@@ -76,7 +76,7 @@
 
     <fragment
         android:id="@+id/weeklyScheduleFragment"
-        android:name="com.example.mysched.ui.horarios.weekly.WeeklyScheduleFragment"
+        android:name="io.github.pantor400.mysched.ui.horarios.weekly.WeeklyScheduleFragment"
         android:label="@string/weekly_view_title"
         tools:layout="@layout/fragment_weekly_schedule">
         <argument
@@ -87,7 +87,7 @@
 
     <fragment
         android:id="@+id/editActivityFragment"
-        android:name="com.example.mysched.ui.horarios.activities.EditActivityFragment"
+        android:name="io.github.pantor400.mysched.ui.horarios.activities.EditActivityFragment"
         android:label="@string/edit_activity_title"
         tools:layout="@layout/fragment_edit_activity">
         <argument
@@ -102,7 +102,7 @@
 
     <fragment
         android:id="@+id/momentListFragment"
-        android:name="com.example.mysched.ui.horarios.moments.MomentListFragment"
+        android:name="io.github.pantor400.mysched.ui.horarios.moments.MomentListFragment"
         android:label="@string/tab_schedules"
         tools:layout="@layout/fragment_moment_list">
         <argument
@@ -116,7 +116,7 @@
 
     <fragment
         android:id="@+id/editMomentFragment"
-        android:name="com.example.mysched.ui.horarios.moments.EditMomentFragment"
+        android:name="io.github.pantor400.mysched.ui.horarios.moments.EditMomentFragment"
         android:label="@string/edit_moment_title"
         tools:layout="@layout/fragment_edit_moment">
         <argument
@@ -131,7 +131,7 @@
 
     <fragment
         android:id="@+id/settingsFragment"
-        android:name="com.example.mysched.ui.configuracion.SettingsFragment"
+        android:name="io.github.pantor400.mysched.ui.configuracion.SettingsFragment"
         android:label="@string/tab_settings"
         tools:layout="@layout/fragment_settings" />
 

@@ -183,6 +183,14 @@
     <string name="settings_import_ok">Datos reemplazados</string>
     <string name="settings_import_fail">Error al importar: %1$s</string>
 
+    <!-- Acerca de: Google Play pide enlazar la política de privacidad también dentro
+         de la app, no solo en la ficha de la tienda. -->
+    <string name="settings_about_title">Acerca de</string>
+    <string name="settings_privacy_policy">Política de privacidad</string>
+    <string name="settings_privacy_url" translatable="false">https://pantor400.github.io/mywsched/privacidad.html</string>
+    <string name="settings_privacy_fail">No se pudo abrir el navegador</string>
+    <string name="settings_version">Versión %1$s</string>
+
     <!-- Compartir / importar un horario suelto -->
     <string name="import_added_ok">Añadido: %1$d horario(s), %2$d actividad(es), %3$d momento(s)</string>
     <string name="share_schedule_text">Horario “%1$s” exportado desde mySched</string>

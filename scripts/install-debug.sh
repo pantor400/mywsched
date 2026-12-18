@@ -11,8 +11,8 @@ ADB="$ANDROID_SDK_ROOT/platform-tools/adb"
 [ -x "$ADB" ] || { echo "adb no encontrado en $ADB" >&2; exit 1; }
 
 cd "$(dirname "$0")/.."
-PKG="com.example.mysched"
-ACT="com.example.mysched.MainActivity"
+PKG="io.github.pantor400.mysched"
+ACT="io.github.pantor400.mysched.MainActivity"
 APK="app/build/outputs/apk/debug/app-debug.apk"
 
 echo "[install-debug] ./gradlew :app:assembleDebug"
