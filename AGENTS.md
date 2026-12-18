@@ -166,10 +166,14 @@ Dispositivo de prueba: Redmi físico 720×1640 px, densidad 2.0 (360×820 dp; ho
   anularlo en el estilo propio de `values-land`.
 - `pkill -f <patrón>` puede matar el propio shell si el patrón coincide con la línea de
   comando; matar por PID explícito.
-- **Conocido y NO corregido (decisión del usuario, 2026-12-17)**: girar la pantalla con el
-  `MaterialTimePicker` de `EditMomentFragment` abierto pierde el valor. El dialog lo recrea
-  el `FragmentManager` pero el `addOnPositiveButtonClickListener` vivía en la instancia
-  descartada, así que aceptar no escribe en `startMin`/`endMin` (que tampoco van a
-  `savedInstanceState`) y la hora vuelve a la anterior. Queda anotado en la propia función;
-  arreglarlo exigiría `setFragmentResult` + guardar las dos horas, y solo se haría si el
-  usuario lo pide.
+- `MaterialTimePicker` **y rotación** (corregido 2026-12-17 en `EditMomentFragment`): el
+  `FragmentManager` recrea el diálogo, pero el `addOnPositiveButtonClickListener` vivía en la
+  instancia descartada, así que aceptar no escribía nada. La solución es darle una etiqueta
+  por campo (`time_picker_start` / `time_picker_end`), reenganchar el listener en `onStart`
+  tras `childFragmentManager.executePendingTransactions()` y guardar día y horas en
+  `savedInstanceState`; además la recarga del momento desde Room tiene que condicionarse a
+  `savedInstanceState == null`, o revierte lo que el usuario ya había tocado.
+- **Conocido y NO corregido (decisión del usuario, 2026-12-17)**: los `AlertDialog` de texto
+  de `EditMomentFragment` (etiqueta y campo personalizado) se cierran al girar y lo escrito se
+  pierde; son diálogos anónimos sin fragmento ni estado, y las etiquetas/campos de la sesión
+  se recargan desde la base de datos. Arreglarlo exige convertirlos a `DialogFragment`.

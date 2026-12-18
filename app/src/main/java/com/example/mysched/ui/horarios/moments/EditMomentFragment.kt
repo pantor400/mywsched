@@ -34,6 +34,12 @@ import kotlinx.coroutines.launch
  * - Día: ChipGroup single-selection con 7 chips (Lun..Dom).
  * - Horas: dos botones que abren [MaterialTimePicker] en formato 24 h.
  * - Etiquetas heredadas: de la actividad padre + de su horario.
+ *
+ * Al girar la pantalla se conservan el día y las dos horas ([onSaveInstanceState]) y el
+ * selector de hora abierto sigue funcionando ([rehookTimePickers]). Los cuadros de texto
+ * (etiquetas y campos personalizados) NO: son `AlertDialog` anónimos que el sistema
+ * descarta con la rotación y lo escrito se pierde; caso conocido y dejado sin corregir
+ * a propósito, ver [showFieldDialog].
  */
 class EditMomentFragment : Fragment() {
 
@@ -50,10 +56,9 @@ class EditMomentFragment : Fragment() {
     private var selectedActivityId: Long = 0L
     private var selectedDay: Int = 1
 
-    // Las horas se guardan en campos del fragmento, no en savedInstanceState: al
-    // girar la pantalla vuelven a estos valores por defecto (o a las del momento, una
-    // vez recargado). Ver [showTimePicker] para el caso peor, dejado sin corregir a
-    // propósito.
+    // Día y horas son el estado propio del editor: se restauran en
+    // [onSaveInstanceState] para que girar la pantalla no los devuelva a los valores de
+    // origen (ni a los del momento guardado, que llegan después por coroutine).
     private var startMin: Int = 8 * 60
     private var endMin: Int = 9 * 60
     private lateinit var activityAdapter: ArrayAdapter<String>
@@ -72,6 +77,11 @@ class EditMomentFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        savedInstanceState?.let {
+            selectedDay = it.getInt(STATE_DAY, selectedDay)
+            startMin = it.getInt(STATE_START, startMin)
+            endMin = it.getInt(STATE_END, endMin)
+        }
 
         binding.toolbar.setNavigationOnClickListener { findNavController().navigateUp() }
         binding.toolbar.setOnMenuItemClickListener { item ->
@@ -88,8 +98,8 @@ class EditMomentFragment : Fragment() {
         }
 
         buildDayChips()
-        binding.btnStart.setOnClickListener { showTimePicker(startMin) { startMin = it; refreshTimeUI() } }
-        binding.btnEnd.setOnClickListener { showTimePicker(endMin) { endMin = it; refreshTimeUI() } }
+        binding.btnStart.setOnClickListener { showTimePicker(TAG_PICKER_START, startMin) { startMin = it } }
+        binding.btnEnd.setOnClickListener { showTimePicker(TAG_PICKER_END, endMin) { endMin = it } }
         binding.btnAddField.setOnClickListener { showFieldDialog(existingKey = null) }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -115,13 +125,17 @@ class EditMomentFragment : Fragment() {
                 val m = viewModel.byId(momentId) ?: return@launch
                 editing = m
                 selectedActivityId = m.activityId
-                selectedDay = m.dayOfWeek
-                startMin = m.startMin
-                endMin = m.endMin
+                // Tras un giro, lo que el usuario ya había tocado manda sobre lo
+                // guardado: si no, esta recarga lo revertiría a las horas del momento.
+                if (savedInstanceState == null) {
+                    selectedDay = m.dayOfWeek
+                    startMin = m.startMin
+                    endMin = m.endMin
+                    binding.dayGroup.check(selectedDay)
+                }
                 binding.descriptionInput.setText(m.description.orEmpty())
                 tags.clear(); tags.addAll(m.tags)
                 customFields.clear(); customFields.putAll(m.customFields)
-                binding.dayGroup.check(selectedDay)
                 refreshTimeUI()
                 renderTagChips()
                 renderCustomFieldChips()
@@ -158,25 +172,61 @@ class EditMomentFragment : Fragment() {
     }
 
     /**
-     * Selector de hora. Entrega el valor por callback, no por estado.
+     * Abre el [MaterialTimePicker] del campo [tag] ([TAG_PICKER_START] o
+     * [TAG_PICKER_END]) y enlaza su botón positivo sobre [onSet].
      *
-     * FALLA AL GIRAR LA PANTALLA CON EL DIÁLOGO ABIERTO, CASO CONOCIDO E
-     * IGNORADO A PROPÓSITO: `MaterialTimePicker` lo recrea el `FragmentManager`, pero
-     * el listener del botón positivo vivía en el dialog descartado, así que aceptar no
-     * escribe en [startMin]/[endMin] y la hora vuelve a la anterior. Se deja así porque
-     * el diálogo se cierra solo y basta con volver a abrirlo y aceptar sin girar; una
-     * corrección pedía pasar el resultado por `setFragmentResult` y guardar además las
-     * dos horas en `savedInstanceState`, más estado del que merece un gesto poco
-     * frecuente en una pantalla que casi nadie usa en horizontal.
+     * La etiqueta es lo que permite reencontrar el diálogo después de girar: el
+     * `FragmentManager` recrea el `MaterialTimePicker` (que sí conserva la hora
+     * elegida, la guarda en su propio estado), pero el listener vivía en la instancia
+     * descartada, así que aceptar no escribía nada. [rehookTimePickers] lo vuelve a
+     * enganchar en la recreación.
      */
-    private fun showTimePicker(current: Int, onSet: (Int) -> Unit) {
+    private fun showTimePicker(tag: String, current: Int, onSet: (Int) -> Unit) {
+        if (childFragmentManager.findFragmentByTag(tag) != null) return
         val picker = MaterialTimePicker.Builder()
             .setTimeFormat(TimeFormat.CLOCK_24H)
             .setHour(current / 60)
             .setMinute(current % 60)
             .build()
-        picker.addOnPositiveButtonClickListener { onSet(picker.hour * 60 + picker.minute) }
-        picker.show(childFragmentManager, "time_picker")
+        linkPositive(picker, onSet)
+        picker.show(childFragmentManager, tag)
+    }
+
+    /** Al recrearse el fragmento, los selectores que siguen abiertos pierden su listener. */
+    override fun onStart() {
+        super.onStart()
+        rehookTimePickers()
+    }
+
+    /**
+     * Reengancha el botón positivo de los [MaterialTimePicker] que siguen vivos.
+     *
+     * `executePendingTransactions` antes de buscar: la restauración de los fragments
+     * hijos llega como transacción pendiente, y sin ejecutarla el diálogo aún no
+     * aparecería por etiqueta.
+     */
+    private fun rehookTimePickers() {
+        childFragmentManager.executePendingTransactions()
+        (childFragmentManager.findFragmentByTag(TAG_PICKER_START) as? MaterialTimePicker)
+            ?.let { linkPositive(it) { value -> startMin = value } }
+        (childFragmentManager.findFragmentByTag(TAG_PICKER_END) as? MaterialTimePicker)
+            ?.let { linkPositive(it) { value -> endMin = value } }
+    }
+
+    /** Un solo listener por diálogo: se limpia antes por si [rehookTimePickers] repite. */
+    private fun linkPositive(picker: MaterialTimePicker, onSet: (Int) -> Unit) {
+        picker.clearOnPositiveButtonClickListeners()
+        picker.addOnPositiveButtonClickListener {
+            onSet(picker.hour * 60 + picker.minute)
+            refreshTimeUI()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(STATE_DAY, selectedDay)
+        outState.putInt(STATE_START, startMin)
+        outState.putInt(STATE_END, endMin)
     }
 
     private fun refreshTimeUI() {
@@ -228,6 +278,16 @@ class EditMomentFragment : Fragment() {
         }
     }
 
+    /**
+     * Diálogo de texto de una etiqueta.
+     *
+     * CASO CONOCIDO E IGNORADO A PROPÓSITO: es un `AlertDialog` construido a mano, sin
+     * fragmento propio ni estado guardado, así que al girar la pantalla se cierra y lo
+     * escrito se pierde (y lo mismo pasa con las etiquetas y los campos añadidos en esta
+     * sesión, que se recargan desde la base de datos). Corregirlo pide convertir cada
+     * diálogo a un `DialogFragment` con su clave en `savedInstanceState`, más estructura
+     * de la que merece una rotación a mitad de edición.
+     */
     private fun showAddTagDialog() {
         val container = LayoutInflater.from(requireContext())
             .inflate(R.layout.dialog_single_input, null)
@@ -246,6 +306,7 @@ class EditMomentFragment : Fragment() {
             .show()
     }
 
+    /** Igual que [showAddTagDialog]: se cierra al girar y pierde lo escrito, sin corregir. */
     private fun showFieldDialog(existingKey: String?) {
         val view = LayoutInflater.from(requireContext())
             .inflate(R.layout.dialog_custom_field, null)
@@ -324,6 +385,14 @@ class EditMomentFragment : Fragment() {
     companion object {
         const val ARG_ID = "momentId"
         const val ARG_ACTIVITY_ID = "activityId"
+
+        /** Etiquetas de los dos `MaterialTimePicker`: identifican el campo al girar. */
+        private const val TAG_PICKER_START = "time_picker_start"
+        private const val TAG_PICKER_END = "time_picker_end"
+        private const val STATE_DAY = "day"
+        private const val STATE_START = "startMin"
+        private const val STATE_END = "endMin"
+
         fun args(id: Long, activityId: Long) = bundleOf(ARG_ID to id, ARG_ACTIVITY_ID to activityId)
     }
 }
